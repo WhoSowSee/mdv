@@ -41,6 +41,11 @@ mdv --pager=builtin README.md
 
 The help panel shows the available controls for the current view.
 
+Type a number before a movement key to set the distance for that command.
+For example, `10j` scrolls down ten rows and `5k` scrolls up five.
+After confirming a search, `2n` moves forward two matches and `2p` moves back two.
+With the outline open, `1` through `9` select sections instead.
+
 ## Copy text
 
 Select rendered text, then use `c`, `Ctrl+C` or right-click to copy it. `Ctrl+A` selects the whole rendered document, including content outside the viewport.

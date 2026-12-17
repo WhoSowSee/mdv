@@ -5,7 +5,7 @@ use crate::{
     input::InputEvent,
     minus_core::{
         RunMode,
-        commands::Command,
+        commands::{Command, IoCommand},
         ev_handler::handle_event,
         utils::{display::draw_full, term},
     },
@@ -314,78 +314,38 @@ fn dispatch_input_event(
     ps: &Arc<Mutex<PagerState>>,
     #[cfg(feature = "search")] user_input_active: &Arc<(Mutex<bool>, Condvar)>,
 ) -> Result<bool, MinusError> {
+    let is_release = ev.is_key_release();
     let mut guard = ps.lock();
     let input = guard.input_classifier.classify_input(ev, &guard);
     #[cfg(feature = "search")]
-    let line_navigation_available = guard.line_navigation_available();
-    if !matches!(&input, Some(InputEvent::Number(_))) {
-        guard.prefix_num.clear();
-        guard.format_prompt()?;
-    }
+    let opens_prompt = matches!(input, Some(InputEvent::Search(_)))
+        || matches!(input, Some(InputEvent::GoToLine)) && guard.line_navigation_available();
+    let command = match input {
+        None | Some(InputEvent::Ignore) if is_release => return Ok(true),
+        Some(InputEvent::Number(digit)) => {
+            // The reader can classify the next key before the reactor processes queued commands.
+            guard.prefix_num.push(digit);
+            Some(Command::Io(IoCommand::RedrawPrompt))
+        }
+        _ => {
+            guard.prefix_num.clear();
+            input.map(Command::UserInput)
+        }
+    };
+    guard.format_prompt()?;
     drop(guard);
 
-    if let Some(input) = input {
+    if let Some(command) = command {
         #[cfg(feature = "search")]
-        if matches!(&input, InputEvent::Search(_))
-            || matches!(&input, InputEvent::GoToLine) && line_navigation_available
-        {
+        if opens_prompt {
             *user_input_active.0.lock() = false;
         }
-        if let Err(TrySendError::Disconnected(_)) = evtx.try_send(Command::UserInput(input)) {
+        if let Err(TrySendError::Disconnected(_)) = evtx.try_send(command) {
             return Ok(false);
         }
     }
     Ok(true)
 }
 
-#[cfg(all(test, feature = "search"))]
-mod tests {
-    use super::dispatch_input_event;
-    use crate::{
-        LineNavigation, PagerState, SearchMode, input::InputEvent, minus_core::commands::Command,
-    };
-    use crossbeam_channel::unbounded;
-    use crossterm::event::{Event, KeyCode, KeyEvent, KeyModifiers};
-    use parking_lot::{Condvar, Mutex};
-    use std::sync::Arc;
-
-    #[test]
-    fn input_prompts_pause_the_general_event_reader_before_queueing() {
-        let (tx, rx) = unbounded();
-        let state = Arc::new(Mutex::new(PagerState::new().unwrap()));
-        let input_active = Arc::new((Mutex::new(true), Condvar::new()));
-
-        let connected = dispatch_input_event(
-            Event::Key(KeyEvent::new(KeyCode::Char('/'), KeyModifiers::NONE)),
-            &tx,
-            &state,
-            &input_active,
-        )
-        .unwrap();
-
-        assert!(connected);
-        assert!(!*input_active.0.lock());
-        assert!(matches!(
-            rx.try_recv(),
-            Ok(Command::UserInput(InputEvent::Search(SearchMode::Forward)))
-        ));
-
-        state.lock().line_navigation =
-            Some(LineNavigation::new("1 text", vec![Some(1)], vec![Some(1)]));
-        *input_active.0.lock() = true;
-        let connected = dispatch_input_event(
-            Event::Key(KeyEvent::new(KeyCode::Char(':'), KeyModifiers::NONE)),
-            &tx,
-            &state,
-            &input_active,
-        )
-        .unwrap();
-
-        assert!(connected);
-        assert!(!*input_active.0.lock());
-        assert!(matches!(
-            rx.try_recv(),
-            Ok(Command::UserInput(InputEvent::GoToLine))
-        ));
-    }
-}
+#[cfg(test)]
+mod tests;

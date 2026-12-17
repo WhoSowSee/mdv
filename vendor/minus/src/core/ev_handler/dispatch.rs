@@ -190,10 +190,6 @@ pub fn handle_event(
             p.reformat_display()?;
             command_queue.push_back(Command::Io(IoCommand::RedrawDisplay));
         }
-        Command::UserInput(InputEvent::Number(n)) => {
-            p.prefix_num.push(n);
-            queue_prompt_redraw(p, command_queue)?;
-        }
         #[cfg(feature = "search")]
         Command::UserInput(InputEvent::Search(m)) => {
             if p.toc_visible() {
