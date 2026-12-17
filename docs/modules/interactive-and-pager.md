@@ -102,6 +102,11 @@ Unavailable file or navigation actions are omitted from help. The panel uses thr
 two below 78 columns, and one below 52 columns; resizing recomputes its layout. Shortcut keys
 use the theme's help color and descriptions use the muted help-description color.
 
+The built-in bindings count unmodified digit presses and repeats as a numeric prefix.
+The input reader updates the prefix before classifying the next event, even if the command
+queue is still busy. Unhandled key releases leave the prefix intact. Custom classifiers
+can still bind actions to releases.
+
 `l` uses mdv-rendered gutters and takes precedence over the pager's horizontal-scroll alias;
 the right arrow remains available. `:` accepts a one-based source line and prepares the
 source-numbered view on demand. The target stays highlighted with `:N` in the footer.

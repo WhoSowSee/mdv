@@ -13,7 +13,9 @@ pub use crossterm::event as crossterm_event;
 #[cfg(feature = "search")]
 use crate::search::SearchMode;
 use crate::{LineNumbers, PagerState};
-use crossterm::event::{Event, KeyCode, KeyEvent, KeyModifiers, MouseEvent, MouseEventKind};
+use crossterm::event::{
+    Event, KeyCode, KeyEvent, KeyEventKind, KeyModifiers, MouseEvent, MouseEventKind,
+};
 
 #[cfg_attr(
     docsrs,
@@ -279,21 +281,14 @@ where
         InputEvent::UpdateTermArea(cols as usize, rows as usize)
     });
 
-    map.insert_wild_event_matcher(|ev, _| {
-        if let Event::Key(KeyEvent {
-            code: KeyCode::Char(c),
+    map.insert_wild_event_matcher(|ev, _| match ev {
+        Event::Key(KeyEvent {
+            code: KeyCode::Char(digit @ '0'..='9'),
             modifiers: KeyModifiers::NONE,
+            kind: KeyEventKind::Press | KeyEventKind::Repeat,
             ..
-        }) = ev
-        {
-            if c.is_ascii_digit() {
-                InputEvent::Number(c)
-            } else {
-                InputEvent::Ignore
-            }
-        } else {
-            InputEvent::Ignore
-        }
+        }) => InputEvent::Number(digit),
+        _ => InputEvent::Ignore,
     });
 }
 
@@ -311,6 +306,7 @@ impl InputClassifier for DefaultInputClassifier {
     fn classify_input(&self, ev: Event, ps: &PagerState) -> Option<InputEvent> {
         #[allow(clippy::unnested_or_patterns)]
         match ev {
+            Event::Key(key) if key.is_release() => None,
             Event::Key(KeyEvent {
                 code,
                 modifiers: KeyModifiers::NONE,
