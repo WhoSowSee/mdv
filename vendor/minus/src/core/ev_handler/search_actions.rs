@@ -63,12 +63,17 @@ pub(super) fn move_to_previous_search_match(
     command_queue: &mut CommandQueue,
     count: usize,
 ) -> Result<(), PromptError> {
-    if p.search_state.search_matches.is_empty() {
+    let total = p.search_state.search_matches.len();
+    if total == 0 {
         return Ok(());
     }
-    p.search_state.search_mark = p.search_state.search_mark.saturating_sub(count);
+
+    let current = p.search_state.search_mark;
+    let steps = count % total;
+    p.search_state.search_mark = (current + total - steps) % total;
     queue_current_search_match(p, command_queue)
 }
+
 #[cfg(feature = "search")]
 pub(super) fn set_search_position(p: &mut PagerState, pager: &Pager) -> Result<(), MinusError> {
     let Some(upper_mark) = p

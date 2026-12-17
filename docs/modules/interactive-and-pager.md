@@ -120,8 +120,8 @@ prompt while retaining the query and previewed viewport. Clearing the query expl
 prevents it from being restored later. Outside the prompt, `Esc` clears highlights before
 a subsequent `Esc` exits.
 
-Navigation and the footer counter track individual occurrences, including several in one
-row. The viewport remains fixed while the next occurrence is visible. Search and mouse
+Navigation wraps in both directions. The footer counts individual occurrences, including
+several in one row. The viewport stays fixed if the selected match is visible. Search and mouse
 selection can overlap without losing syntax colors. Incremental previews use the same
 highlight palette as confirmed results.
 

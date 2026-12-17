@@ -71,7 +71,8 @@ The `S` in `error\S*` is part of the regex syntax, so the pattern also matches `
 Uppercase letters in ranges such as `[A-Z]` count as literals. Use `(?i)Rust` to ignore
 case explicitly or `(?-i)rust` to match lowercase only.
 
-- Reopening it restores and selects the previous query.
+- After you confirm the search with Enter, `n` wraps from the last match to the first. Both `N` and `p` wrap from the first to the last.
+- Reopening search restores and selects the previous query.
 - Esc closes the prompt while retaining the query and previewed position; outside the prompt, Esc clears search highlighting before exiting on a later Esc.
 - Explicitly clearing the query prevents it from being restored.
 - Drag with the left mouse button to select text, then copy; without a nonempty selection, copy leaves the clipboard unchanged.
