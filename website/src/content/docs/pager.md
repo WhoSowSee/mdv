@@ -63,7 +63,13 @@ An external pager receives rendered content and uses its own controls. Color-pre
 
 ## Search behavior
 
-Search previews matches while typing.
+The built-in pager accepts regular expressions and previews matches while you type.
+Search ignores case when the pattern contains literal characters and none are uppercase.
+For example, `rust` finds `Rust` and `RUST`, while `Rust` matches only `Rust`.
+
+The `S` in `error\S*` is part of the regex syntax, so the pattern also matches `ERROR_42`.
+Uppercase letters in ranges such as `[A-Z]` count as literals. Use `(?i)Rust` to ignore
+case explicitly or `(?-i)rust` to match lowercase only.
 
 - Reopening it restores and selects the previous query.
 - Esc closes the prompt while retaining the query and previewed position; outside the prompt, Esc clears search highlighting before exiting on a later Esc.

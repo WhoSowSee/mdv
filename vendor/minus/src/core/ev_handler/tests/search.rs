@@ -43,6 +43,31 @@ fn cancel_search_clears_highlights_but_keeps_the_query_for_reuse() {
 
 #[cfg(feature = "search")]
 #[test]
+fn confirming_an_unedited_restored_query_uses_smart_case() {
+    let mut ps = PagerState::new().unwrap();
+    ps.screen.orig_text = "Error error ERROR".to_string();
+    ps.search_state.search_mode = crate::search::SearchMode::Forward;
+    ps.search_state.last_search_query = "error".to_string();
+    let string = crate::search::SearchOpts::from(&ps).string;
+
+    super::apply_search_result(
+        &mut ps,
+        &Pager::new(),
+        &mut CommandQueue::new_zero(),
+        crate::search::FetchInputResult {
+            string,
+            compiled_regex: None,
+            input_status: crate::search::InputStatus::Confirmed,
+            preview_upper_mark: None,
+        },
+    )
+    .unwrap();
+
+    assert_eq!(ps.search_state.search_matches.len(), 3);
+}
+
+#[cfg(feature = "search")]
+#[test]
 fn manually_cleared_search_input_forgets_the_saved_query() {
     let mut ps = pager_with_active_search();
     let pager = Pager::new();

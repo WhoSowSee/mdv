@@ -1,8 +1,8 @@
 use super::{
     Clear, ClearType, Duration, Event, FetchInputResult, INVERT, InputStatus, KeyCode, KeyEvent,
-    KeyEventKind, KeyModifiers, MinusError, NORMAL, PagerState, Regex, SearchOpts, Write,
-    byte_index_at_character_position, cursor, event, query_end_position, run_incremental_search,
-    term, word_start_positions,
+    KeyEventKind, KeyModifiers, MinusError, NORMAL, PagerState, SearchOpts, Write,
+    byte_index_at_character_position, compile_query, cursor, event, query_end_position,
+    run_incremental_search, term, word_start_positions,
 };
 
 #[allow(clippy::too_many_lines)]
@@ -26,7 +26,7 @@ where
         so.compiled_regex = if so.string.is_empty() {
             None
         } else {
-            Regex::new(&so.string).ok()
+            compile_query(&so.string)
         };
 
         so.preview_upper_mark = run_incremental_search(out, so, incremental_search_condition)?;

@@ -109,6 +109,11 @@ source-numbered view on demand. The target stays highlighted with `:N` in the fo
 
 ## Search
 
+Preview and confirmation use the same smart-case regex compiler. A pattern ignores case
+if it contains at least one literal and no uppercase literals. The check includes decoded
+escapes and character range endpoints. Group names, Unicode property names and regex
+operators such as `\S` do not count. Inline flags `(?i)` and `(?-i)` override this default.
+
 The search prompt restores and selects the previous query. Editing uses Unicode character
 positions. Incremental results update the viewport before confirmation; `Esc` closes the
 prompt while retaining the query and previewed viewport. Clearing the query explicitly

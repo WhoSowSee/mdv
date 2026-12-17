@@ -124,7 +124,7 @@ pub(super) fn apply_search_result(
         return Ok(());
     }
 
-    let Some(search_term) = compiled_regex.or_else(|| regex::Regex::new(&string).ok()) else {
+    let Some(search_term) = compiled_regex.or_else(|| search::compile_query(&string)) else {
         p.search_state.last_search_query = string;
         command_queue.push_back(Command::SendMessage(
             "Invalid regular expression. Press Enter".to_string(),

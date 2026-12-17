@@ -30,6 +30,7 @@ mod highlight;
 mod highlighting;
 mod incremental;
 mod input;
+mod query;
 #[cfg(test)]
 use highlighting::highlight_line_matches;
 #[cfg(test)]
@@ -39,6 +40,7 @@ pub(crate) use incremental::search_ranges;
 pub(crate) use input::fetch_input;
 #[cfg(test)]
 use input::{handle_key_press, write_search_input, write_search_query};
+pub(crate) use query::compile_query;
 
 pub(crate) use highlight::{highlight_line_navigation_target, highlight_search_matches};
 

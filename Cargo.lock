@@ -860,6 +860,7 @@ dependencies = [
  "crossterm",
  "parking_lot 0.13.0",
  "regex",
+ "regex-syntax",
  "textwrap",
  "thiserror",
  "unicode-segmentation",
