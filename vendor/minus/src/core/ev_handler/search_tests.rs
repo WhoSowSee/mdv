@@ -113,3 +113,33 @@ fn next_match_scrolls_only_after_visible_occurrences() {
         [IoCommand::SetUpperMark(1), IoCommand::RedrawPrompt],
     );
 }
+
+#[test]
+fn previous_match_wraps_by_occurrence_and_scrolls_only_if_needed() {
+    let mut pager = pager_with_search("match match\nline\nline\nmatch", "match");
+    pager.rows = 4;
+    let mut command_queue = CommandQueue::new_zero();
+    let is_exited = Arc::new(AtomicBool::new(false));
+
+    for (start, count, expected, redraw) in [
+        (0, 1, 2, IoCommand::SetUpperMark(1)),
+        (0, 5, 1, IoCommand::RedrawDisplay),
+        (1, 3, 1, IoCommand::RedrawDisplay),
+        (1, 1, 0, IoCommand::RedrawDisplay),
+    ] {
+        pager.search_state.search_mark = start;
+        handle_event(
+            Command::UserInput(InputEvent::MoveToPrevMatch(count)),
+            &mut pager,
+            &mut command_queue,
+            &is_exited,
+        )
+        .unwrap();
+
+        assert_eq!(
+            pager.search_state.search_mark, expected,
+            "start={start}, count={count}"
+        );
+        assert_io_commands(&mut command_queue, [redraw, IoCommand::RedrawPrompt]);
+    }
+}
