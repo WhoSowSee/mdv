@@ -18,6 +18,26 @@ fn input_sequential_text() {
 }
 
 #[test]
+fn preview_updates_case_when_editing_a_query() {
+    let mut state = crate::PagerState::new().unwrap();
+    state.rows = 6;
+    state.cols = 40;
+    state.screen.orig_text = "ERROR".to_string();
+    state.search_state.search_mode = SearchMode::Forward;
+    state.reformat_display().unwrap();
+    let mut opts = SearchOpts::from(&state);
+    for (key, found) in [
+        (KeyCode::Char('e'), true),
+        (KeyCode::Char('R'), false),
+        (KeyCode::Backspace, true),
+    ] {
+        opts.ev = Some(make_event_from_keycode(key));
+        handle_key_press(&mut Vec::new(), &mut opts, |_| true).unwrap();
+        assert_eq!(opts.preview_upper_mark.is_some(), found, "{key:?}");
+    }
+}
+
+#[test]
 fn shifted_unicode_query_supports_navigation_and_deletion() {
     let mut search_opts = new_search_opts(SearchMode::Forward);
     let mut out = Vec::new();

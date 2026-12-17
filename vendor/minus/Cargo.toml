@@ -49,7 +49,7 @@ rustdoc-args = [
 [features]
 clipboard = ["arboard"]
 dynamic_output = []
-search = ["regex"]
+search = ["regex", "dep:regex-syntax"]
 static_output = []
 
 [lib]
@@ -111,6 +111,10 @@ version = "0.13.0"
 
 [dependencies.regex]
 version = "^1"
+optional = true
+
+[dependencies.regex-syntax]
+version = "0.8"
 optional = true
 
 [dependencies.textwrap]

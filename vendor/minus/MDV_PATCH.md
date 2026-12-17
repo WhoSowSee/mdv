@@ -64,6 +64,7 @@ mdv adds a typed prompt-rendering API:
 - The prompt is regenerated after vertical or horizontal scrolling, appends, resize/reformat operations, temporary messages, and renderer lifecycle changes.
 - Prompt-panel scrolling uses synchronized full redraws so terminal scroll commands cannot move panel fragments into the document viewport.
 - Entering search pauses the general event reader before the search command is queued, keeping search cancellation keys inside the search input loop.
+- Search ignores case when a regex has literals and none are uppercase. Character range endpoints count as literals. Inline flags `(?i)` and `(?-i)` override the default.
 - Search input restores and selects the last query draft. Escape closes the prompt while preserving its current text and the incrementally previewed viewport even without confirmation; Backspace or Delete removes the selected query, cursor movement collapses the selection for ordinary editing, and a manually cleared query is not restored later. Shifted characters are accepted, and editing uses Unicode character positions instead of UTF-8 byte offsets. Outside the input prompt, Escape clears active highlights while retaining the query for reuse; only the next Escape exits.
 - Mouse selection maps terminal display cells and horizontal scroll offsets to ANSI-free Unicode text coordinates, keeps complete grapheme clusters intact, redraws only changed rows inside a synchronized terminal update, and remains highlighted after mouse release.
 - The default selection background (`#2E313B`) preserves the original foreground and restores SGR styles at the selection boundary. `Pager::set_highlight_styles(HighlightStyles)` overrides selection, ordinary search, and current-search foreground/background colors; omitted colors retain their previous defaults, including adaptive search backgrounds. Incremental previews share the same palette. `PromptColor::Reset` supports terminal foreground/background resets.
@@ -92,7 +93,7 @@ coordinates are bounded when drawing. Code using `SearchOpts` positions should
 use text indices rather than `u16` terminal coordinates.
 
 Runtime state is split into `state/{layout,prompt,selection}.rs`; search uses
-`search/{input,incremental,highlighting}.rs`; command handling uses
+`search/{input,query,incremental,highlighting}.rs`; command handling uses
 `core/ev_handler/{dispatch,io,search_actions}.rs`. Companion tests preserve the
 existing behavior coverage. The root package CI checks this fork independently
 with `dynamic_output,search`.
