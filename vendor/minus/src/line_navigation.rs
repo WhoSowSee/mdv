@@ -1,13 +1,10 @@
-use crate::{PagerState, error::MinusError, minus_core::utils::term};
+use crate::PagerState;
+
 mod deferred;
-use crossterm::{
-    cursor,
-    event::{self, Event, KeyCode, KeyEventKind, KeyModifiers},
-    terminal::{Clear, ClearType},
-};
+mod input;
+
 pub use deferred::SourceViewRenderer;
-use std::io::Write;
-use std::time::Duration;
+pub use input::{LineInputResult, fetch_line_number};
 
 /// Source-line maps and optional alternate source-numbered pager content.
 #[derive(Clone, Debug, Eq, PartialEq)]
@@ -98,12 +95,6 @@ impl LineNavigation {
         self.toc = entries;
         self
     }
-}
-
-#[derive(Clone, Copy)]
-pub enum LineInputResult {
-    Cancelled,
-    Confirmed(Option<usize>),
 }
 
 impl PagerState {
@@ -255,12 +246,12 @@ impl PagerState {
             return Ok(false);
         };
 
-        if let Some(source_line) = source_line
-            && let Some(target_row) = self.row_for_source_line(source_line, true)
+        if let Some((line, target_row)) =
+            source_line.and_then(|line| self.resolve_line_target(line))
         {
             self.upper_mark = target_row;
             if let Some(session) = self.line_navigation_session.as_mut() {
-                session.target = Some(source_line);
+                session.target = Some(line);
             }
             return Ok(true);
         }
@@ -275,6 +266,35 @@ impl PagerState {
             self.exit_line_navigation()?;
         }
         Ok(false)
+    }
+
+    fn resolve_line_target(&self, requested: usize) -> Option<(usize, usize)> {
+        let map = self.source_line_map(true)?;
+        // Either row can rule out overshooting, even when footnotes reorder the map.
+        let last = map.last().copied().flatten();
+        let at_number = map.get(requested.checked_sub(1)?).copied().flatten();
+        if last.max(at_number).is_some_and(|line| requested <= line) {
+            return self
+                .row_for_source_line(requested, true)
+                .map(|row| (requested, row));
+        }
+
+        let mut highest = 0;
+        let mut target_index = None;
+        for (index, &entry) in map.iter().enumerate() {
+            let Some(line) = entry else { continue };
+            if line == requested {
+                return Some((requested, *self.lines_to_row_map.get(index)?));
+            }
+            if line > highest {
+                highest = line;
+                target_index = Some(index);
+            }
+        }
+        if requested < highest {
+            return None;
+        }
+        Some((highest, *self.lines_to_row_map.get(target_index?)?))
     }
 
     pub(crate) fn exit_line_navigation(&mut self) -> Result<bool, crate::PromptError> {
@@ -346,77 +366,6 @@ impl PagerState {
             _ => Some(&navigation.display_source_lines),
         }
     }
-}
-
-pub fn fetch_line_number(
-    out: &mut impl Write,
-    pager: &PagerState,
-) -> Result<LineInputResult, MinusError> {
-    let mut input = String::new();
-    draw_input(out, pager, &input)?;
-
-    let result = loop {
-        if !event::poll(Duration::from_millis(100))
-            .map_err(|error| MinusError::HandleEvent(error.into()))?
-        {
-            continue;
-        }
-        let event = event::read().map_err(|error| MinusError::HandleEvent(error.into()))?;
-        let Event::Key(key) = event else {
-            continue;
-        };
-        if key.kind != KeyEventKind::Press || key.modifiers != KeyModifiers::NONE {
-            continue;
-        }
-        match key.code {
-            KeyCode::Esc => break LineInputResult::Cancelled,
-            KeyCode::Enter => {
-                let line = input.parse::<usize>().ok().filter(|line| *line > 0);
-                break LineInputResult::Confirmed(line);
-            }
-            KeyCode::Backspace => {
-                input.pop();
-                draw_input(out, pager, &input)?;
-            }
-            KeyCode::Char(character) if character.is_ascii_digit() => {
-                input.push(character);
-                draw_input(out, pager, &input)?;
-            }
-            _ => {}
-        }
-    };
-
-    let row = prompt_row(pager)?;
-    term::move_cursor(out, 0, row, false)?;
-    write!(out, "{}{}", Clear(ClearType::CurrentLine), cursor::Hide)?;
-    out.flush()?;
-    Ok(result)
-}
-
-fn draw_input(out: &mut impl Write, pager: &PagerState, input: &str) -> Result<(), MinusError> {
-    let row = prompt_row(pager)?;
-    let column = input
-        .chars()
-        .count()
-        .saturating_add(1)
-        .try_into()
-        .unwrap_or(u16::MAX);
-    term::move_cursor(out, 0, row, false)?;
-    write!(
-        out,
-        "{}:{input}{}",
-        Clear(ClearType::CurrentLine),
-        cursor::Show
-    )?;
-    term::move_cursor(out, column, row, false)?;
-    out.flush().map_err(MinusError::Draw)
-}
-
-fn prompt_row(pager: &PagerState) -> Result<u16, MinusError> {
-    pager
-        .prompt_row()
-        .try_into()
-        .map_err(|_| MinusError::Conversion)
 }
 
 #[cfg(test)]

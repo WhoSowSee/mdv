@@ -111,7 +111,10 @@ can still bind actions to releases.
 `l` uses mdv-rendered gutters and takes precedence over the pager's horizontal-scroll alias;
 the right arrow remains available. `:` accepts a one-based source line and prepares the
 source-numbered view on demand. The target stays highlighted with `:N` in the footer.
-`Esc` restores the view selected by `l`; missing lines use the standard timed notification.
+An oversized number, including one that overflows `usize`, selects the first row of the
+highest mapped source line. This can precede a trailing footnote or a hidden comment.
+Empty input, zero and gaps in the source map trigger the timed `Line not found` message.
+`Esc` cancels input or restores the view selected by `l` after a jump.
 
 ## Search
 

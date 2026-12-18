@@ -219,13 +219,11 @@ fn missing_source_line_uses_the_standard_timed_notification() {
     let mut ps = PagerState::new().unwrap();
     let pager = Pager::new();
     let mut command_queue = CommandQueue::new_zero();
-    ps.screen.orig_text = "first\nsecond".to_string();
-    ps.screen.line_count = 2;
-    ps.reformat_display().unwrap();
+    ps.append_str("first\nthird").unwrap();
     ps.line_navigation = Some(LineNavigation::new(
-        "1 first\n2 second",
-        vec![Some(1), Some(2)],
-        vec![Some(1), Some(2)],
+        "1 first\n3 third",
+        vec![Some(1), Some(3)],
+        vec![Some(1), Some(3)],
     ));
     assert!(ps.begin_line_navigation().unwrap());
 
@@ -233,12 +231,12 @@ fn missing_source_line_uses_the_standard_timed_notification() {
         &mut ps,
         &pager,
         &mut command_queue,
-        crate::line_navigation::LineInputResult::Confirmed(Some(99)),
+        crate::line_navigation::LineInputResult::Confirmed(Some(2)),
     )
     .unwrap();
 
     assert!(!ps.line_navigation_is_active());
-    assert_eq!(ps.screen.orig_text, "first\nsecond");
+    assert_eq!(ps.screen.orig_text, "first\nthird");
     assert_eq!(
         command_queue.pop_front(),
         Some(Command::Io(IoCommand::RedrawDisplay))
@@ -250,4 +248,42 @@ fn missing_source_line_uses_the_standard_timed_notification() {
             id: 1,
         }
     );
+}
+
+#[cfg(feature = "search")]
+#[test]
+fn exact_and_oversized_jumps_select_the_first_row_of_the_highest_line() {
+    let mut ps = PagerState::new().unwrap();
+    ps.append_str("title\nfirst part\nsecond part\n\nfootnote\n")
+        .unwrap();
+    ps.line_navigation = Some(LineNavigation::from_current(vec![
+        Some(1),
+        Some(3),
+        Some(3),
+        None,
+        Some(2),
+    ]));
+    let pager = Pager::new();
+    let mut queue = CommandQueue::new_zero();
+
+    for requested in [3, 4, usize::MAX] {
+        ps.upper_mark = 0;
+        assert!(ps.begin_line_navigation().unwrap());
+        super::apply_line_navigation_result(
+            &mut ps,
+            &pager,
+            &mut queue,
+            crate::line_navigation::LineInputResult::Confirmed(Some(requested)),
+        )
+        .unwrap();
+
+        assert_eq!(ps.line_navigation_position(), Some(3));
+        assert_eq!(ps.upper_mark, 1);
+        assert!(ps.source_line_is_highlighted(1));
+        assert_eq!(
+            queue.pop_front(),
+            Some(Command::Io(IoCommand::RedrawDisplay))
+        );
+        assert!(pager.rx.is_empty());
+    }
 }
