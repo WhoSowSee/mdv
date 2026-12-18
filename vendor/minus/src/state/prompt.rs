@@ -1,6 +1,14 @@
 use super::{PagerState, PromptContext, PromptError};
 
 impl PagerState {
+    pub(crate) fn visible_prompt_panel(&self) -> &[String] {
+        if !self.show_prompt {
+            return &[];
+        }
+        let panel = &self.displayed_prompt_panel;
+        &panel[..self.prompt_panel_rows().min(panel.len())]
+    }
+
     pub(crate) fn format_prompt(&mut self) -> Result<(), PromptError> {
         if let Some(renderer) = &self.prompt_renderer {
             let prompt = renderer(&PromptContext::new(self))?;

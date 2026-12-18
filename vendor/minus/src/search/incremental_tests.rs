@@ -17,11 +17,14 @@ fn long_unicode_queries_preserve_text_positions_beyond_terminal_coordinates() {
         options.string.len()
     );
     options.ev = Some(Event::Key(KeyEvent::new(KeyCode::End, KeyModifiers::NONE)));
-    handle_key_press(&mut Vec::new(), &mut options, |_| false).unwrap();
+    let mut out = Vec::new();
+    handle_key_press(&mut out, &mut options, |_| false).unwrap();
     assert_eq!(options.cursor_position, 65536);
-    assert_eq!(
-        options.terminal_cursor_column(),
-        options.cols.saturating_sub(1)
+    let cursor = cursor::MoveTo(options.cols - 1, options.rows);
+    assert!(
+        String::from_utf8(out)
+            .unwrap()
+            .ends_with(&cursor.to_string())
     );
 }
 
@@ -38,11 +41,12 @@ fn unstyled_preview_and_selected_query_keep_search_behavior() {
     let preview = incremental_preview(&options, &query, SearchMode::Forward).unwrap();
     assert!(preview.rows.iter().any(|row| row.contains("match")));
     assert!(preview.rows.iter().all(|row| !row.contains('\x1b')));
-    let search = super::SearchOpts::from(&state);
-    assert!(search.query_selected);
     let mut output = Vec::new();
-    super::write_search_query(&mut output, &search).unwrap();
-    assert_eq!(output, b"match");
+    let search = super::open_search_input(&mut output, &state, SearchMode::Forward).unwrap();
+    assert!(search.query_selected);
+    let output = String::from_utf8(output).unwrap();
+    assert!(output.contains("/match"));
+    assert!(!output.contains(super::INVERT.as_str()));
 }
 
 #[test]

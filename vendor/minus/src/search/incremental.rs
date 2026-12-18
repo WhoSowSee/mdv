@@ -107,5 +107,9 @@ where
         iso.initial_left_mark,
         iso.prefix,
     )?;
+    if !iso.prompt_panel.is_empty() {
+        display::start_prompt_row(out, so.rows, iso.output_styling)?;
+        display::write_prompt_panel(out, iso.prompt_panel)?;
+    }
     Ok(upper_mark)
 }

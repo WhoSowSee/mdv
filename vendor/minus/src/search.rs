@@ -18,12 +18,7 @@ use regex::Regex;
 use std::borrow::Cow;
 #[cfg(test)]
 use std::fmt;
-use std::{
-    convert::{TryFrom, TryInto},
-    io::Write,
-    sync::LazyLock,
-    time::Duration,
-};
+use std::{convert::TryInto, io::Write, sync::LazyLock, time::Duration};
 
 mod highlight;
 #[cfg(test)]
@@ -39,7 +34,7 @@ use incremental::incremental_preview;
 use incremental::run_incremental_search;
 pub(crate) use input::fetch_input;
 #[cfg(test)]
-use input::{handle_key_press, open_search_input, write_search_query};
+use input::{handle_key_press, open_search_input};
 pub(crate) use matches::{index_matches, search_ranges};
 pub(crate) use query::compile_query;
 
@@ -137,6 +132,7 @@ pub struct IncrementalSearchOpts<'a> {
     pub initial_left_mark: usize,
     prefix: usize,
     writable_rows: usize,
+    prompt_panel: &'a [String],
     output_styling: bool,
     color_depth: crate::ColorDepth,
     highlight_styles: crate::HighlightStyles,
@@ -152,6 +148,7 @@ impl<'a> From<&'a PagerState> for IncrementalSearchOpts<'a> {
             initial_left_mark: ps.left_mark,
             prefix: ps.line_number_padding(),
             writable_rows: ps.content_rows(),
+            prompt_panel: ps.visible_prompt_panel(),
             output_styling: ps.output_styling,
             color_depth: ps.color_depth,
             highlight_styles: ps.highlight_styles,
@@ -203,23 +200,6 @@ impl<'a> SearchOpts<'a> {
             output_styling: ps.output_styling,
             search_mode,
         }
-    }
-}
-
-impl SearchOpts<'_> {
-    fn terminal_cursor_column(&self) -> u16 {
-        let prompt_width =
-            u16::try_from(unicode_width::UnicodeWidthStr::width(self.prompt.as_str()))
-                .unwrap_or(u16::MAX);
-        let cursor_byte_index =
-            byte_index_at_character_position(&self.string, self.cursor_position);
-        let query_width = u16::try_from(unicode_width::UnicodeWidthStr::width(
-            &self.string[..cursor_byte_index],
-        ))
-        .unwrap_or(u16::MAX);
-        prompt_width
-            .saturating_add(query_width)
-            .min(self.cols.saturating_sub(1))
     }
 }
 
