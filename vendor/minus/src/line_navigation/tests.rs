@@ -134,10 +134,10 @@ fn deferred_navigation_preserves_state_on_success_and_failure() {
             assert_eq!(pager.upper_mark, 1);
             assert!(pager.line_navigation_session.is_none());
         } else {
-            for _ in 0..3 {
+            for requested in [7, 99, 7] {
                 assert!(pager.begin_line_navigation().unwrap());
                 assert_eq!(pager.screen.orig_text, "1 first\n7 second");
-                assert!(pager.finish_line_navigation(Some(7)).unwrap());
+                assert!(pager.finish_line_navigation(Some(requested)).unwrap());
                 assert_eq!(pager.line_navigation_position(), Some(7));
                 assert!(pager.exit_line_navigation().unwrap());
                 assert_eq!(pager.screen.orig_text, "first\nsecond");
@@ -147,4 +147,52 @@ fn deferred_navigation_preserves_state_on_success_and_failure() {
         }
         assert_eq!(count.load(Ordering::SeqCst), 1);
     }
+}
+
+#[test]
+fn trailing_footnote_preserves_exact_jumps_and_gaps() {
+    let mut pager = PagerState::new().unwrap();
+    pager.append_str("title\nbody\nend\n\nfootnote").unwrap();
+    pager.line_navigation = Some(LineNavigation::from_current(vec![
+        Some(1),
+        Some(4),
+        Some(6),
+        None,
+        Some(2),
+    ]));
+
+    assert!(pager.begin_line_navigation().unwrap());
+    assert!(pager.finish_line_navigation(Some(4)).unwrap());
+    assert_eq!(pager.upper_mark, 1);
+
+    assert!(pager.begin_line_navigation().unwrap());
+    assert!(!pager.finish_line_navigation(Some(5)).unwrap());
+    assert_eq!(pager.line_navigation_position(), Some(4));
+}
+
+#[test]
+fn oversized_jump_uses_wrapped_rows_in_the_source_view() {
+    let mut pager = PagerState::new().unwrap();
+    pager.cols = 8;
+    pager.append_str("first line\nlast").unwrap();
+    pager.line_navigation = Some(LineNavigation::new(
+        "1 first line\n2 middle\n3 last",
+        vec![Some(1), Some(3)],
+        vec![Some(1), Some(2), Some(3)],
+    ));
+
+    assert!(pager.begin_line_navigation().unwrap());
+    assert!(pager.finish_line_navigation(Some(99)).unwrap());
+    assert_eq!(pager.line_navigation_position(), Some(3));
+    assert_eq!(pager.screen.formatted_lines[pager.upper_mark], "3 last");
+}
+
+#[test]
+fn unmapped_rows_cannot_be_a_line_target() {
+    let mut pager = PagerState::new().unwrap();
+    pager.append_str("spacing\n").unwrap();
+    pager.line_navigation = Some(LineNavigation::from_current(vec![None]));
+    assert!(pager.begin_line_navigation().unwrap());
+    assert!(!pager.finish_line_navigation(Some(99)).unwrap());
+    assert!(!pager.line_navigation_is_active());
 }

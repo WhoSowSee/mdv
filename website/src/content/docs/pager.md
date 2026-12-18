@@ -108,7 +108,10 @@ case explicitly or `(?-i)rust` to match lowercase only.
 
 ## Reloading and source positions
 
-`:` accepts a one-based physical Markdown line and highlights the target.
+Type `:N` and press Enter to highlight Markdown source line `N`. Line numbers start at 1.
+If 100 is the highest source line number in the rendered document, `:9999` jumps
+to line 100 and the footer shows `:100`. An empty entry, zero or a missing number
+within that range produces `Line not found`.
 
 - Esc restores the numbering view selected by `l`.
 - A file-backed document can be refreshed with `r`; source changes are also watched in the built-in view.
