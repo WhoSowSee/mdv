@@ -54,17 +54,29 @@ pub struct SearchState {
 }
 
 #[cfg(feature = "search")]
+const fn preview_size_allowed(lines: usize, rows: usize, bytes: usize) -> bool {
+    const PREVIEW_LINE_LIMIT: usize = 5_000;
+    const EXTENDED_PREVIEW_ROW_LIMIT: usize = 20_000;
+    const EXTENDED_PREVIEW_BYTE_LIMIT: usize = 1024 * 1024;
+
+    lines <= PREVIEW_LINE_LIMIT
+        || (rows <= EXTENDED_PREVIEW_ROW_LIMIT && bytes <= EXTENDED_PREVIEW_BYTE_LIMIT)
+}
+
+#[cfg(feature = "search")]
 impl Default for SearchState {
     fn default() -> Self {
         let incremental_search_condition = Box::new(|so: &SearchOpts| {
+            let Some(options) = &so.incremental_search_options else {
+                return false;
+            };
+            let screen = options.screen;
             so.string.len() > 1
-                && so
-                    .incremental_search_options
-                    .as_ref()
-                    .unwrap()
-                    .screen
-                    .line_count()
-                    <= 5000
+                && preview_size_allowed(
+                    screen.line_count(),
+                    screen.formatted_lines_count(),
+                    screen.orig_text.len(),
+                )
         });
         Self {
             search_mode: SearchMode::Unknown,

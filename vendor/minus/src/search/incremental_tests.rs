@@ -4,6 +4,64 @@ use super::{IncrementalSearchOpts, SearchMode, incremental_preview};
 use crate::PagerState;
 
 #[test]
+fn preview_limit_counts_wrapped_rows() {
+    let mut state = PagerState::new().unwrap();
+    state.cols = 8;
+    state.search_state.last_search_query = "target".into();
+    state.append_str(&"\n".repeat(19_998)).unwrap();
+    state.append_str("last target\n").unwrap();
+
+    let preview = |state: &PagerState| {
+        super::open_search_input(&mut Vec::new(), state, SearchMode::Forward)
+            .unwrap()
+            .preview_upper_mark
+    };
+    assert_eq!(preview(&state), Some(20_000 - state.content_rows()));
+    state.append_str("more\n").unwrap();
+    assert_eq!(preview(&state), None);
+}
+
+#[test]
+fn extending_a_literal_reuses_excluded_rows_until_backspace() {
+    use super::{Event, KeyCode, KeyEvent, KeyModifiers, SearchOpts, handle_key_press};
+
+    let mut state = PagerState::new().unwrap();
+    state.append_str("top\ncat\nend\n").unwrap();
+    let mut opts = SearchOpts::for_mode(&state, SearchMode::Forward);
+    for (key, skipped) in [
+        (KeyCode::Char('c'), 0),
+        (KeyCode::Char('a'), 0),
+        (KeyCode::Char('r'), 1),
+        (KeyCode::Char('s'), 3),
+        (KeyCode::Backspace, 0),
+    ] {
+        opts.ev = Some(Event::Key(KeyEvent::new(key, KeyModifiers::NONE)));
+        handle_key_press(&mut Vec::new(), &mut opts, |search| {
+            let options = search.incremental_search_options.as_ref().unwrap();
+            assert_eq!(options.skipped_rows, skipped, "{key:?}");
+            (state.search_state.incremental_search_condition)(search)
+        })
+        .unwrap();
+    }
+}
+
+#[test]
+fn preview_skips_rows_in_the_requested_direction() {
+    let mut state = PagerState::new().unwrap();
+    state.rows = 2;
+    state.append_str("hit\nhit\nhit\n").unwrap();
+    state.upper_mark = 1;
+    let mut options = IncrementalSearchOpts::from(&state);
+    options.skipped_rows = 1;
+    let query = super::compile_query("hit").unwrap();
+
+    for (mode, top) in [(SearchMode::Forward, 2), (SearchMode::Reverse, 0)] {
+        let preview = incremental_preview(&options, &query, mode).unwrap();
+        assert_eq!(preview.upper_mark, top);
+    }
+}
+
+#[test]
 fn long_unicode_queries_preserve_text_positions_beyond_terminal_coordinates() {
     use super::*;
     let mut state = PagerState::new().unwrap();
@@ -115,7 +173,7 @@ fn preview_highlights_matches_before_confirmation() {
     search.compiled_regex = Some(query);
     for enabled in [true, false] {
         let mut output = Vec::new();
-        super::run_incremental_search(&mut output, &search, |_| enabled).unwrap();
+        super::run_incremental_search(&mut output, &mut search, |_| enabled).unwrap();
         let output = String::from_utf8(output).unwrap();
         assert!(!output.contains("38;") && !output.contains("48;"));
         if enabled {
