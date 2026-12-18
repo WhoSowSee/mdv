@@ -159,7 +159,8 @@ pub(super) fn build_help_panel(
         [
             Some("g/home   go to top"),
             Some("G/end    go to bottom"),
-            Some("/        search"),
+            Some("/        search ↓"),
+            Some("ctrl+r   search ↑"),
             line_navigation_enabled.then_some("t        contents"),
             line_navigation_enabled.then_some(":        source line"),
             line_number_toggle_enabled.then_some("l        line numbers"),

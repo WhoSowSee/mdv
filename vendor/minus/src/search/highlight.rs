@@ -1,44 +1,31 @@
 use regex::Regex;
-use std::sync::LazyLock;
+use std::{borrow::Cow, sync::LazyLock};
 
-use super::{ANSI_REGEX, SearchRange};
+use super::{ANSI_REGEX, SearchRange, matches::row_matches};
 
 const RESET_STYLE: &str = "\x1b[0m";
 static WHOLE_LINE: LazyLock<Regex> = LazyLock::new(|| Regex::new(".+").unwrap());
 mod colors;
 use colors::{LINE_NAVIGATION_BACKGROUND, Rgb, SgrState, highlight_background, track_sgr};
 
-fn highlight_matches(
-    line: &str,
+fn highlight_matches<'a>(
+    line: Cow<'a, str>,
     query: &Regex,
     current_range: Option<SearchRange>,
     content_start_chars: usize,
     fixed_background: Option<Rgb>,
     depth: crate::ColorDepth,
     styles: crate::HighlightStyles,
-) -> String {
-    let stripped = ANSI_REGEX.replace_all(line, "");
-    let content_start = stripped
-        .char_indices()
-        .nth(content_start_chars)
-        .map_or(stripped.len(), |(index, _)| index);
-    let matches = query
-        .find_iter(&stripped[content_start..])
-        .map(|matched| {
-            let byte_start = content_start + matched.start();
-            let byte_end = content_start + matched.end();
-            let start = stripped[content_start..byte_start].chars().count();
-            let end = start + stripped[byte_start..byte_end].chars().count();
-            (byte_start, byte_end, SearchRange { start, end })
-        })
-        .collect::<Vec<_>>();
+) -> Cow<'a, str> {
+    let stripped = ANSI_REGEX.replace_all(&line, "");
+    let matches = row_matches(&stripped, query, content_start_chars).collect::<Vec<_>>();
     if matches.is_empty() {
-        return line.to_string();
+        return line;
     }
 
     let mut removed_bytes = 0;
     let escapes = ANSI_REGEX
-        .find_iter(line)
+        .find_iter(&line)
         .map(|escape| {
             let visible_offset = escape.start() - removed_bytes;
             removed_bytes += escape.len();
@@ -116,17 +103,17 @@ fn highlight_matches(
         }
     }
     output.push_str(&stripped[cursor..]);
-    output
+    Cow::Owned(output)
 }
 
-pub fn highlight_search_matches(
-    line: &str,
+pub fn highlight_search_matches<'a>(
+    line: Cow<'a, str>,
     query: &Regex,
     current_range: Option<SearchRange>,
     content_start_chars: usize,
     depth: crate::ColorDepth,
     styles: crate::HighlightStyles,
-) -> String {
+) -> Cow<'a, str> {
     highlight_matches(
         line,
         query,
@@ -139,10 +126,10 @@ pub fn highlight_search_matches(
 }
 
 pub fn highlight_line_navigation_target(
-    line: &str,
+    line: Cow<'_, str>,
     content_start_chars: usize,
     depth: crate::ColorDepth,
-) -> String {
+) -> Cow<'_, str> {
     highlight_matches(
         line,
         &WHOLE_LINE,

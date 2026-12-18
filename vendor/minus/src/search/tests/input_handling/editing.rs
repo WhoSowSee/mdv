@@ -79,35 +79,40 @@ fn shifted_unicode_query_supports_navigation_and_deletion() {
 fn custom_prompt_uses_the_status_row_with_a_panel() {
     let mut state = crate::PagerState::new().unwrap();
     state.rows = 10;
-    state.search_state.search_mode = SearchMode::Forward;
-    state.search_prompt = Some("Find: ".to_string());
+    state.search_prompts = Some(("Find ↓: ".to_string(), "Find ↑: ".to_string()));
     state.prompt_panel = vec![
         crate::PromptLine::plain("help one").unwrap(),
         crate::PromptLine::plain("help two").unwrap(),
     ];
-    let mut search_opts = SearchOpts::from(&state);
+    let mut search_opts = SearchOpts::for_mode(&state, SearchMode::Reverse);
     search_opts.ev = Some(make_event_from_keycode(KeyCode::Char('x')));
     let mut out = Vec::new();
 
     handle_key_press(&mut out, &mut search_opts, |_| false).unwrap();
 
     let rendered = String::from_utf8(out).unwrap();
-    assert!(rendered.contains("Find: x"));
-    assert!(rendered.contains(&MoveTo(7, search_opts.rows).to_string()));
+    assert!(rendered.contains("Find ↑: x"));
+    assert!(rendered.contains(&MoveTo(9, search_opts.rows).to_string()));
     assert_eq!(usize::from(search_opts.rows), state.prompt_row());
 }
 
 #[test]
-fn restored_query_is_selected_and_rendered() {
-    let mut state = crate::PagerState::new().unwrap();
+fn restored_query_is_selected_and_previewed_in_the_requested_direction() {
+    let pager = crate::Pager::new();
+    pager.set_search_prompt("Find: ").unwrap();
+    let mut state = crate::PagerState::generate_initial_state(&pager.rx).unwrap();
+    state.rows = 3;
+    state
+        .append_str("top\npager first\nmiddle\nPAGER last\nend\n")
+        .unwrap();
     state.search_state.search_mode = SearchMode::Forward;
     state.search_state.last_search_query = "pager".to_string();
-    state.search_prompt = Some("Find: ".to_string());
-    let mut search_opts = SearchOpts::from(&state);
     let mut out = Vec::new();
 
-    write_search_input(&mut out, &search_opts).unwrap();
+    let mut search_opts = open_search_input(&mut out, &state, SearchMode::Reverse).unwrap();
 
+    assert_eq!(search_opts.preview_upper_mark, Some(3));
+    assert!(String::from_utf8_lossy(&out).contains("PAGER"));
     assert_eq!(search_opts.string, "pager");
     assert_eq!(search_opts.cursor_position, 6);
     assert!(search_opts.query_selected);

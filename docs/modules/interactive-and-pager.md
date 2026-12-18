@@ -89,7 +89,8 @@ coordinates are bounded by screen dimensions.
 | Key | Action |
 |---|---|
 | `?` | Toggle the help panel. |
-| `/`, `Ctrl+F` | Open search. |
+| `/`, `Ctrl+F` | Search forward. |
+| `Ctrl+R`, `Alt+/` | Search backward. |
 | `c`, `Ctrl+C`, right-click | Copy the selection. |
 | `Ctrl+A` | Select the document. |
 | `r` | Refresh a file-backed document. |
@@ -119,14 +120,23 @@ if it contains at least one literal and no uppercase literals. The check include
 escapes and character range endpoints. Group names, Unicode property names and regex
 operators such as `\S` do not count. Inline flags `(?i)` and `(?-i)` override this default.
 
-The search prompt restores and selects the previous query. Editing uses Unicode character
-positions. Incremental results update the viewport before confirmation; `Esc` closes the
-prompt while retaining the query and previewed viewport. Clearing the query explicitly
-prevents it from being restored later. Outside the prompt, `Esc` clears highlights before
-a subsequent `Esc` exits.
+The top row at prompt entry anchors the search. Forward search selects the first occurrence
+on that row or below it. Backward search selects the last occurrence on that row or above it.
+Both wrap around. Previews scan cached rows until a match is found. Confirmation indexes
+the matches in document order, so the counter is independent of direction.
 
-Navigation wraps in both directions. The footer counts individual occurrences, including
-several in one row. The viewport stays fixed if the selected match is visible. Search and mouse
+Rewrapping preserves the selected occurrence when the match count stays the same.
+On reload, the pager also checks that the occurrence still belongs to the same source
+line. If either check fails, it selects again in the confirmed direction from the
+restored top row without scrolling away from the reading position.
+
+The prompt restores and selects the previous query. Editing uses Unicode character positions.
+`Esc` retains a nonempty draft and the previewed viewport. Cancellation and invalid expressions
+leave the confirmed direction and active match intact. Clearing the query clears the search.
+Outside the prompt, `Esc` clears highlights before a subsequent `Esc` exits.
+
+`n` follows the arrow in the footer. `N` and `p` move in the opposite direction.
+The viewport stays fixed if the selected match is visible. Search and mouse
 selection can overlap without losing syntax colors. Incremental previews use the same
 highlight palette as confirmed results.
 

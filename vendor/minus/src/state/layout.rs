@@ -22,6 +22,28 @@ impl PagerState {
     }
 
     pub(crate) fn reformat_display(&mut self) -> Result<(), PromptError> {
+        #[cfg(feature = "search")]
+        let previous_count = self.search_state.search_matches.len();
+        self.reformat_rows();
+        #[cfg(feature = "search")]
+        if self.search_state.search_matches.len() != previous_count
+            || self.search_state.search_mark >= previous_count
+        {
+            self.reselect_search_match();
+        }
+        self.format_prompt()
+    }
+
+    #[cfg(feature = "search")]
+    pub(crate) fn reselect_search_match(&mut self) {
+        let search = &mut self.search_state;
+        search.search_mark = search
+            .search_mode
+            .initial_index(&search.search_matches, self.upper_mark)
+            .unwrap_or(0);
+    }
+
+    pub(crate) fn reformat_rows(&mut self) {
         let columns = self.content_columns();
         let format_result = screen::format_lines_into(
             &mut self.screen.formatted_lines,
@@ -36,22 +58,11 @@ impl PagerState {
         #[cfg(feature = "search")]
         {
             self.search_state.search_matches = format_result.search_matches;
-            let first_match = self
-                .search_state
-                .search_matches
-                .partition_point(|search_match| search_match.row < self.upper_mark);
-            self.search_state.search_mark = if first_match == self.search_state.search_matches.len()
-            {
-                0
-            } else {
-                first_match
-            };
         }
         self.lines_to_row_map = format_result.lines_to_row_map;
         self.screen.max_line_length = format_result.max_line_length;
 
         self.screen.unterminated = format_result.num_unterminated;
-        self.format_prompt()
     }
 
     #[must_use]

@@ -94,7 +94,9 @@ impl InputClassifier for PagerInputClassifier {
         if help_visible && let minus::input::crossterm_event::Event::Resize(width, _) = &event {
             self.set_help_visible(true, usize::from(*width), state.toc_visible());
         }
-        let default_action = self.default.classify_input(event.clone(), state);
+        let default_action = search_shortcut(&event)
+            .map(InputEvent::Search)
+            .or_else(|| self.default.classify_input(event.clone(), state));
         let opens_input_prompt = matches!(
             default_action,
             Some(InputEvent::Search(_) | InputEvent::GoToLine)
@@ -135,6 +137,21 @@ impl InputClassifier for PagerInputClassifier {
         } else {
             default_action
         }
+    }
+}
+
+pub(super) fn search_shortcut(
+    event: &minus::input::crossterm_event::Event,
+) -> Option<minus::SearchMode> {
+    use minus::SearchMode::{Forward, Reverse};
+    use minus::input::crossterm_event::{KeyCode, KeyModifiers};
+
+    let key = event.as_key_press_event()?;
+    match (key.code, key.modifiers) {
+        (KeyCode::Char('r' | 'R' | 'к' | 'К'), KeyModifiers::CONTROL)
+        | (KeyCode::Char('/'), KeyModifiers::ALT) => Some(Reverse),
+        (KeyCode::Char('f' | 'F' | 'а' | 'А'), KeyModifiers::CONTROL) => Some(Forward),
+        _ => None,
     }
 }
 

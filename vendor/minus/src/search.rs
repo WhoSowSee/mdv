@@ -1,13 +1,13 @@
 #![cfg_attr(docsrs, doc(cfg(feature = "search")))]
 //! Regex and incremental text search.
 //!
-//! Incremental search reuses preview results after confirmation. Applications can replace its
+//! Previews and confirmed searches start at the same viewport row. Applications can replace the
 //! activation predicate with [`Pager::set_incremental_search_condition`](crate::Pager::set_incremental_search_condition).
 
+use crate::error::MinusError;
 use crate::minus_core::utils::{LinesRowMap, display, term};
 use crate::screen::Screen;
 use crate::{LineNumbers, PagerState};
-use crate::{error::MinusError, minus_core::utils, screen};
 use crossterm::{
     cursor,
     event::{self, Event, KeyCode, KeyEvent, KeyEventKind, KeyModifiers},
@@ -30,16 +30,17 @@ mod highlight;
 mod highlighting;
 mod incremental;
 mod input;
+mod matches;
 mod query;
 #[cfg(test)]
 use highlighting::highlight_line_matches;
 #[cfg(test)]
 use incremental::incremental_preview;
 use incremental::run_incremental_search;
-pub(crate) use incremental::search_ranges;
 pub(crate) use input::fetch_input;
 #[cfg(test)]
-use input::{handle_key_press, write_search_input, write_search_query};
+use input::{handle_key_press, open_search_input, write_search_query};
+pub(crate) use matches::{index_matches, search_ranges};
 pub(crate) use query::compile_query;
 
 pub(crate) use highlight::{highlight_line_navigation_target, highlight_search_matches};
@@ -55,7 +56,7 @@ static WORD: LazyLock<Regex> = LazyLock::new(|| {
     Regex::new(r#"([\w_]+)|([-?~@#!$%^&*()-+={}\[\]:;\\|'/?<>.,"]+)|\W"#).unwrap()
 });
 
-#[derive(Clone, Copy, Debug, Default, Eq)]
+#[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
 #[cfg_attr(docsrs, doc(cfg(feature = "search")))]
 #[allow(clippy::module_name_repetitions)]
 /// Search direction.
@@ -67,12 +68,6 @@ pub enum SearchMode {
     /// No active search.
     #[default]
     Unknown,
-}
-
-impl PartialEq for SearchMode {
-    fn eq(&self, other: &Self) -> bool {
-        core::mem::discriminant(self) == core::mem::discriminant(other)
-    }
 }
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -140,7 +135,7 @@ pub struct IncrementalSearchOpts<'a> {
     pub lines_to_row_map: &'a LinesRowMap,
     /// Horizontal offset before search opened.
     pub initial_left_mark: usize,
-    cols: usize,
+    prefix: usize,
     writable_rows: usize,
     output_styling: bool,
     color_depth: crate::ColorDepth,
@@ -155,7 +150,7 @@ impl<'a> From<&'a PagerState> for IncrementalSearchOpts<'a> {
             screen: &ps.screen,
             lines_to_row_map: &ps.lines_to_row_map,
             initial_left_mark: ps.left_mark,
-            cols: ps.cols,
+            prefix: ps.line_number_padding(),
             writable_rows: ps.content_rows(),
             output_styling: ps.output_styling,
             color_depth: ps.color_depth,
@@ -164,40 +159,32 @@ impl<'a> From<&'a PagerState> for IncrementalSearchOpts<'a> {
     }
 }
 
-impl IncrementalSearchOpts<'_> {
-    const fn line_number_digits(&self) -> usize {
-        utils::digits(self.screen.line_count())
-    }
-
-    const fn content_start_chars(&self) -> usize {
-        if self.line_numbers.is_on() {
-            self.line_number_digits() + LineNumbers::EXTRA_PADDING + 2
-        } else {
-            0
-        }
+impl<'a> From<&'a PagerState> for SearchOpts<'a> {
+    fn from(ps: &'a PagerState) -> Self {
+        Self::for_mode(ps, ps.search_state.search_mode)
     }
 }
 
-#[allow(clippy::fallible_impl_from)]
-impl<'a> From<&'a PagerState> for SearchOpts<'a> {
-    fn from(ps: &'a PagerState) -> Self {
-        let search_char = if ps.search_state.search_mode == SearchMode::Forward {
-            '/'
-        } else if ps.search_state.search_mode == SearchMode::Reverse {
-            '?'
-        } else {
-            unreachable!();
+impl<'a> SearchOpts<'a> {
+    pub(crate) fn for_mode(ps: &'a PagerState, search_mode: SearchMode) -> Self {
+        let prompts = ps.search_prompts.as_ref();
+        let (search_char, custom_prompt) = match search_mode {
+            SearchMode::Forward => ('/', prompts.map(|(forward, _)| forward)),
+            SearchMode::Reverse => ('?', prompts.map(|(_, reverse)| reverse)),
+            SearchMode::Unknown => unreachable!("search input requires a direction"),
         };
-
-        let incremental_search_options = IncrementalSearchOpts::from(ps);
-        let prompt = ps
-            .search_prompt
-            .clone()
+        let prompt = custom_prompt
+            .cloned()
             .unwrap_or_else(|| search_char.to_string());
         let string = ps.search_state.last_search_query.clone();
         let cursor_position = query_end_position(&string);
         let word_index = word_start_positions(&string);
         let query_selected = !string.is_empty();
+        let compiled_regex = match &ps.search_state.search_term {
+            Some(active) if active.as_str() == string => Some(active.clone()),
+            _ if query_selected => compile_query(&string),
+            _ => None,
+        };
 
         Self {
             ev: None,
@@ -209,12 +196,12 @@ impl<'a> From<&'a PagerState> for SearchOpts<'a> {
             search_char,
             rows: ps.prompt_row().try_into().unwrap(),
             cols: ps.cols.try_into().unwrap(),
-            incremental_search_options: Some(incremental_search_options),
-            compiled_regex: None,
+            incremental_search_options: Some(IncrementalSearchOpts::from(ps)),
+            compiled_regex,
             preview_upper_mark: None,
             query_selected,
             output_styling: ps.output_styling,
-            search_mode: ps.search_state.search_mode,
+            search_mode,
         }
     }
 }
@@ -279,10 +266,23 @@ impl InputStatus {
 }
 
 pub(crate) struct FetchInputResult {
+    pub(crate) search_mode: SearchMode,
     pub(crate) string: String,
     pub(crate) compiled_regex: Option<Regex>,
     pub(crate) input_status: InputStatus,
     pub(crate) preview_upper_mark: Option<usize>,
+}
+
+impl From<SearchOpts<'_>> for FetchInputResult {
+    fn from(opts: SearchOpts<'_>) -> Self {
+        Self {
+            search_mode: opts.search_mode,
+            string: opts.string,
+            compiled_regex: opts.compiled_regex,
+            input_status: opts.input_status,
+            preview_upper_mark: opts.preview_upper_mark,
+        }
+    }
 }
 
 struct IncrementalPreview<'a> {

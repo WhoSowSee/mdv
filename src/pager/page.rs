@@ -61,7 +61,7 @@ pub(crate) fn page(
             pager.set_mapped_text(output, line_navigation)?;
         }
         pager.set_prompt_renderer(move |context| footer.render(context))?;
-        pager.set_search_prompt("Find: ")?;
+        pager.set_search_prompts("Find ↓: ", "Find ↑: ")?;
         pager.remove_hook(Hook::PostPagerExit, 1)?;
         pager.set_input_classifier(Box::new(PagerInputClassifier {
             default: HashedEventRegister::default(),

@@ -290,6 +290,8 @@ mod emit_events {
         assert!(pager.send_message("first\rsecond").is_err());
         #[cfg(feature = "search")]
         assert!(pager.set_search_prompt("Find:\n").is_err());
+        #[cfg(feature = "search")]
+        assert!(pager.set_search_prompts("Down", "Up\r").is_err());
         assert!(pager.rx.try_recv().is_err());
     }
 

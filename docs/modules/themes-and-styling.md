@@ -191,7 +191,7 @@ See [Structured YAML settings](cli-configuration.md#structured-yaml-settings) fo
 | `help` | `? Help` and Help-panel text. |
 | `file_name` | Document name and messages. |
 | `progress` | Percentages and source-line indicator. |
-| `matches` | Current/total search-match counter. |
+| `matches` | Search direction arrow and current/total match counter. |
 | `selection.text`, `selection.background` | Selected document text. |
 | `search.text`, `search.background` | Ordinary search matches. |
 | `search_current.text`, `search_current.background` | Current match, including incremental search. |
