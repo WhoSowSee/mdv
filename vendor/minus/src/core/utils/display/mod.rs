@@ -109,19 +109,29 @@ pub fn write_prompt_view(out: &mut impl Write, ps: &PagerState) -> Result<(), Mi
         .prompt_row()
         .try_into()
         .map_err(|_| MinusError::Conversion)?;
+    start_prompt_row(out, prompt_row, ps.output_styling)?;
+    write!(out, "{}", ps.displayed_prompt)?;
+    write_prompt_panel(out, ps.visible_prompt_panel())?;
+    out.flush()?;
+    Ok(())
+}
+
+pub fn start_prompt_row(
+    out: &mut impl Write,
+    prompt_row: u16,
+    output_styling: bool,
+) -> Result<(), MinusError> {
     write!(out, "{}\r", MoveTo(0, prompt_row))?;
-    if ps.output_styling {
+    if output_styling {
         write!(out, "{}", crossterm::style::Attribute::Reset)?;
     }
-    write!(out, "{}", ps.displayed_prompt)?;
-    for line in ps
-        .displayed_prompt_panel
-        .iter()
-        .take(ps.prompt_panel_rows())
-    {
+    Ok(())
+}
+
+pub fn write_prompt_panel(out: &mut impl Write, panel: &[String]) -> Result<(), MinusError> {
+    for line in panel {
         write!(out, "\r\n\r{line}")?;
     }
-    out.flush()?;
     Ok(())
 }
 

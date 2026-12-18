@@ -76,14 +76,14 @@ fn shifted_unicode_query_supports_navigation_and_deletion() {
 }
 
 #[test]
-fn custom_prompt_uses_the_status_row_with_a_panel() {
+fn editing_without_a_preview_keeps_the_panel_below_the_search_prompt() {
     let mut state = crate::PagerState::new().unwrap();
-    state.rows = 10;
     state.search_prompts = Some(("Find ↓: ".to_string(), "Find ↑: ".to_string()));
     state.prompt_panel = vec![
         crate::PromptLine::plain("help one").unwrap(),
         crate::PromptLine::plain("help two").unwrap(),
     ];
+    state.format_prompt().unwrap();
     let mut search_opts = SearchOpts::for_mode(&state, SearchMode::Reverse);
     search_opts.ev = Some(make_event_from_keycode(KeyCode::Char('x')));
     let mut out = Vec::new();
@@ -92,8 +92,119 @@ fn custom_prompt_uses_the_status_row_with_a_panel() {
 
     let rendered = String::from_utf8(out).unwrap();
     assert!(rendered.contains("Find ↑: x"));
-    assert!(rendered.contains(&MoveTo(9, search_opts.rows).to_string()));
+    assert!(rendered.ends_with(&MoveTo(9, search_opts.rows).to_string()));
     assert_eq!(usize::from(search_opts.rows), state.prompt_row());
+    assert!(rendered.contains(&state.displayed_prompt_panel.join("\r\n\r")));
+    assert_eq!(rendered.matches("help ").count(), 2);
+}
+
+#[test]
+fn editing_and_clearing_a_match_redraws_the_panel_below_the_input_row() {
+    let mut state = crate::PagerState::new().unwrap();
+    state.rows = 7;
+    state.prompt_panel = vec![crate::PromptLine::plain("keys").unwrap()];
+    state.append_str("first\nrust\n").unwrap();
+    let mut out = Vec::new();
+    let mut opts = open_search_input(&mut out, &state, SearchMode::Forward).unwrap();
+    assert!(String::from_utf8_lossy(&out).contains(&crossterm::cursor::Show.to_string()));
+
+    for (key, preview) in [(KeyCode::Char('r'), true), (KeyCode::Backspace, false)] {
+        out.clear();
+        opts.ev = Some(make_event_from_keycode(key));
+        handle_key_press(&mut out, &mut opts, |_| true).unwrap();
+        assert_eq!(opts.preview_upper_mark.is_some(), preview);
+        let rendered = String::from_utf8_lossy(&out);
+        let (before_panel, _) = rendered.split_once("keys").expect("missing panel");
+        assert!(before_panel.contains(&MoveTo(0, 5).to_string()));
+    }
+}
+
+#[test]
+fn restored_preview_respects_panel_visibility() {
+    let mut state = crate::PagerState::new().unwrap();
+    state.output_styling = false;
+    state.prompt_panel = vec![crate::PromptLine::plain("shortcuts").unwrap()];
+    state.append_str("first\nmatch\nlast\n").unwrap();
+    state.search_state.last_search_query = "match".into();
+
+    for visible in [true, false] {
+        state.show_prompt = visible;
+        let mut out = Vec::new();
+        let opts = open_search_input(&mut out, &state, SearchMode::Forward).unwrap();
+        let rendered = String::from_utf8(out).unwrap();
+        assert!(opts.preview_upper_mark.is_some());
+        assert!(rendered.contains("/match"));
+        assert_eq!(rendered.contains("shortcuts"), visible);
+        assert!(!rendered.contains(&Attribute::Reset.to_string()));
+    }
+}
+
+#[test]
+fn search_reserves_the_input_row_when_the_panel_fills_the_terminal() {
+    let mut state = crate::PagerState::new().unwrap();
+    state.rows = 2;
+    state.prompt_panel = vec![
+        crate::PromptLine::plain("visible").unwrap(),
+        crate::PromptLine::plain("clipped").unwrap(),
+    ];
+    state.format_prompt().unwrap();
+    let mut opts = SearchOpts::for_mode(&state, SearchMode::Forward);
+    opts.ev = Some(make_event_from_keycode(KeyCode::Char('[')));
+    let mut out = Vec::new();
+
+    handle_key_press(&mut out, &mut opts, |_| true).unwrap();
+
+    let rendered = String::from_utf8(out).unwrap();
+    assert!(rendered.contains("visible"));
+    assert!(!rendered.contains("clipped"));
+    assert!(rendered.ends_with(&MoveTo(2, 0).to_string()));
+}
+
+#[test]
+fn narrow_prompt_leaves_room_for_the_query_and_cursor() {
+    let mut state = crate::PagerState::new().unwrap();
+    state.search_prompts = Some(("Find ↓: ".into(), "Find ↑: ".into()));
+    state.prompt_panel = vec![crate::PromptLine::plain("keys").unwrap()];
+    state.search_state.last_search_query = "ab界".into();
+
+    for cols in [8, 9] {
+        state.cols = cols;
+        state.format_prompt().unwrap();
+        let mut out = Vec::new();
+        let opts = open_search_input(&mut out, &state, SearchMode::Reverse).unwrap();
+        let rendered = String::from_utf8(out).unwrap();
+        assert!(rendered.contains('界'), "{cols} columns");
+        assert!(rendered.ends_with(&MoveTo(opts.cols - 1, opts.rows).to_string()));
+        assert_eq!(opts.string, "ab界");
+    }
+}
+
+#[test]
+fn long_queries_scroll_with_the_cursor_above_the_panel() {
+    let mut state = crate::PagerState::new().unwrap();
+    state.cols = 6;
+    state.output_styling = false;
+    state.prompt_panel = vec![crate::PromptLine::plain("keys").unwrap()];
+    state.format_prompt().unwrap();
+    state.search_state.last_search_query = "ab界cde".into();
+    let mut out = Vec::new();
+    let mut opts = open_search_input(&mut out, &state, SearchMode::Forward).unwrap();
+    let rendered = String::from_utf8(out).unwrap();
+    assert!(rendered.contains("/cde"));
+    assert!(rendered.ends_with(&MoveTo(4, opts.rows).to_string()));
+
+    let mut out = Vec::new();
+    opts.ev = Some(make_event_from_keycode(KeyCode::Home));
+    handle_key_press(&mut out, &mut opts, |_| true).unwrap();
+    let rendered = String::from_utf8(out).unwrap();
+    assert!(rendered.contains("/ab界c"));
+    assert!(!rendered.contains("/ab界cd"));
+
+    let mut out = Vec::new();
+    opts.ev = Some(make_event_from_keycode(KeyCode::End));
+    handle_key_press(&mut out, &mut opts, |_| true).unwrap();
+    assert!(String::from_utf8(out).unwrap().contains("/cde"));
+    assert_eq!(opts.string, "ab界cde");
 }
 
 #[test]

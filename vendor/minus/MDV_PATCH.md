@@ -57,7 +57,7 @@ mdv adds a typed prompt-rendering API:
 - `Pager::set_prompt_renderer` installs a renderer receiving a stable, read-only `PromptContext`.
 - `Pager::clear_prompt_renderer` restores the built-in prompt without recreating the pager.
 - `PromptLine`, `PromptSpan`, `PromptStyle`, `PromptColor`, and `PromptAttribute` provide left/right alignment, Unicode-aware truncation, padding, colors, attributes, and a final style reset without exposing ANSI construction to callers.
-- `Pager::set_prompt_panel` and `Pager::clear_prompt_panel` manage styled lines below the status prompt; panel rows reduce the content viewport and preserve bottom anchoring when toggled.
+- `Pager::set_prompt_panel` and `Pager::clear_prompt_panel` manage styled lines below the status prompt. Panel rows reduce the content viewport and preserve bottom anchoring when toggled. A visible panel stays below the search prompt while editing or restoring a query. `Pager::show_prompt(false)` hides the panel during search.
 - `Pager::set_search_prompt` sets one prefix for both directions. `Pager::set_search_prompts` accepts separate single-line prefixes. `Pager::clear_search_prompt` restores the `/` and `?` defaults.
 - `Pager::send_message_for` displays a message for a fixed duration and uses a generation ID so an older timer cannot clear a newer message.
 - `PagerState::selected_text` returns the active visible selection without ANSI or OSC control sequences, allowing custom input classifiers to choose between selection-aware and whole-document actions.
