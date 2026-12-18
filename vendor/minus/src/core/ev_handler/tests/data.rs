@@ -70,6 +70,39 @@ fn set_run_no_overflow() {
 }
 
 #[test]
+fn explicit_process_quit_exits_successfully() {
+    use crate::{ExitStrategy, hooks::Hook};
+
+    const CHILD_ENV: &str = "MDV_MINUS_PROCESS_QUIT_REGRESSION";
+    if std::env::var_os(CHILD_ENV).is_some() {
+        let pager = Pager::new();
+        pager
+            .add_hook(
+                Hook::PostPagerExit,
+                2,
+                Box::new(|_| eprintln!("PostPagerExit")),
+            )
+            .unwrap();
+        #[allow(deprecated)]
+        pager.set_exit_strategy(ExitStrategy::ProcessQuit).unwrap();
+        let mut state = PagerState::generate_initial_state(&pager.rx).unwrap();
+        state.run_hooks(Hook::PostPagerExit);
+        panic!("ProcessQuit returned to the caller");
+    }
+
+    let output = std::process::Command::new(std::env::current_exe().unwrap())
+        .args(["explicit_process_quit_exits_successfully", "--nocapture"])
+        .env(CHILD_ENV, "1")
+        .output()
+        .unwrap();
+    assert_eq!(output.status.code(), Some(0), "{output:?}");
+    assert!(
+        String::from_utf8_lossy(&output.stderr).contains("PostPagerExit"),
+        "{output:?}"
+    );
+}
+
+#[test]
 fn add_exit_callback() {
     let mut ps = PagerState::new().unwrap();
     let ev = Command::AddExitCallback(Box::new(|| println!("Hello World")));
