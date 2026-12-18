@@ -44,7 +44,7 @@ pub(super) fn incremental_preview<'a>(
     }
     let target = preview_target(iso, query, mode)?;
     let lines = &iso.screen.formatted_lines;
-    let upper_mark = target.viewport_start(lines.len(), iso.writable_rows);
+    let upper_mark = target.viewport_start(iso.initial_upper_mark, lines.len(), iso.writable_rows);
     let rows = lines[upper_mark..]
         .iter()
         .take(iso.writable_rows)

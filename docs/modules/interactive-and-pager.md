@@ -128,6 +128,10 @@ on that row or below it. Backward search selects the last occurrence on that row
 Both wrap around. Previews scan cached rows until a match is found. Confirmation indexes
 the matches in document order, so the counter is independent of direction.
 
+Preview and confirmation keep the original scroll position when the selected match
+falls within the rows visible at prompt entry. Otherwise, they place the matching row
+at the top, shifting the view up near the end of the document to fill the screen.
+
 Rewrapping preserves the selected occurrence when the match count stays the same.
 On reload, the pager also checks that the occurrence still belongs to the same source
 line. If either check fails, it selects again in the confirmed direction from the

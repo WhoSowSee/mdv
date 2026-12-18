@@ -66,7 +66,11 @@ impl SearchMode {
 }
 
 impl SearchMatch {
-    pub(crate) fn viewport_start(self, rows: usize, height: usize) -> usize {
-        self.row.min(rows.saturating_sub(height))
+    pub(crate) fn viewport_start(self, origin: usize, rows: usize, height: usize) -> usize {
+        if (origin..origin.saturating_add(height)).contains(&self.row) {
+            origin
+        } else {
+            self.row.min(rows.saturating_sub(height))
+        }
     }
 }

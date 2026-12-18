@@ -76,7 +76,10 @@ The search starts at the top row visible when you open the prompt and wraps arou
 - `Find ↓:` selects the first match on that row or below it.
 - `Find ↑:` selects the last match on that row or above it.
 
-Press Enter to confirm. The footer arrow shows which way `n` moves.
+If the selected match was visible when you opened the search prompt, the pager keeps
+your reading position as you type and when you press Enter to confirm.
+
+The footer arrow shows which way `n` moves.
 For example, `↑ 3/5` means the third match in document order is active. Pressing `n` selects
 the second match, while `N` or `p` selects the fourth.
 

@@ -83,8 +83,11 @@ pub(super) fn set_search_position(p: &mut PagerState, pager: &Pager) -> Result<(
         return Ok(());
     };
     p.search_state.search_mark = index;
-    p.upper_mark =
-        matches[index].viewport_start(p.screen.formatted_lines_count(), p.content_rows());
+    p.upper_mark = matches[index].viewport_start(
+        p.upper_mark,
+        p.screen.formatted_lines_count(),
+        p.content_rows(),
+    );
     Ok(())
 }
 
