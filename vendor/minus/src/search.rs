@@ -130,6 +130,8 @@ pub struct IncrementalSearchOpts<'a> {
     pub lines_to_row_map: &'a LinesRowMap,
     /// Horizontal offset before search opened.
     pub initial_left_mark: usize,
+    // Count rows before the first match in search order, including wraparound.
+    skipped_rows: usize,
     prefix: usize,
     writable_rows: usize,
     prompt_panel: &'a [String],
@@ -146,6 +148,7 @@ impl<'a> From<&'a PagerState> for IncrementalSearchOpts<'a> {
             screen: &ps.screen,
             lines_to_row_map: &ps.lines_to_row_map,
             initial_left_mark: ps.left_mark,
+            skipped_rows: 0,
             prefix: ps.line_number_padding(),
             writable_rows: ps.content_rows(),
             prompt_panel: ps.visible_prompt_panel(),
@@ -268,6 +271,7 @@ impl From<SearchOpts<'_>> for FetchInputResult {
 struct IncrementalPreview<'a> {
     rows: Vec<Cow<'a, str>>,
     upper_mark: usize,
+    skipped_rows: usize,
 }
 
 #[cfg(test)]

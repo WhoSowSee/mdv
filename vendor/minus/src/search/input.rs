@@ -26,6 +26,14 @@ where
     let last_available_column = query_end_position(&so.string);
 
     let refresh_display = |out: &mut O, so: &mut SearchOpts<'_>| -> Result<(), MinusError> {
+        // A longer literal cannot match a skipped row, but a regex edit can.
+        let extends_literal = so.compiled_regex.as_ref().is_some_and(|previous| {
+            so.string.starts_with(previous.as_str())
+                && so.string.bytes().all(|b| b.is_ascii_alphanumeric())
+        });
+        if !extends_literal && let Some(iso) = &mut so.incremental_search_options {
+            iso.skipped_rows = 0;
+        }
         so.compiled_regex = if so.string.is_empty() {
             None
         } else {
@@ -284,7 +292,7 @@ pub(super) fn open_search_input<'a>(
     if search_opts.compiled_regex.is_some() {
         search_opts.preview_upper_mark = run_incremental_search(
             out,
-            &search_opts,
+            &mut search_opts,
             &ps.search_state.incremental_search_condition,
         )?;
     }

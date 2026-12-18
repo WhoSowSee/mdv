@@ -79,6 +79,10 @@ The search starts at the top row visible when you open the prompt and wraps arou
 If the selected match was visible when you opened the search prompt, the pager keeps
 your reading position as you type and when you press Enter to confirm.
 
+For documents with more than 5,000 lines of rendered text, previews are available
+when the text fits in 1 MiB including color codes and takes up at most 20,000 rows
+after wrapping. Press Enter to search the entire document even without a preview.
+
 The footer arrow shows which way `n` moves.
 For example, `↑ 3/5` means the third match in document order is active. Pressing `n` selects
 the second match, while `N` or `p` selects the fourth.

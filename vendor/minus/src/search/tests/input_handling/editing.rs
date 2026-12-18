@@ -66,6 +66,29 @@ fn shortening_the_query_restores_the_original_view() {
 }
 
 #[test]
+fn preview_rechecks_overlapping_matches_and_recovers_after_a_miss() {
+    let mut state = crate::PagerState::new().unwrap();
+    state.rows = 3;
+    state.append_str("top\naaab\nbegin\naa\nend\n").unwrap();
+    state.upper_mark = 2;
+
+    for (mode, first) in [(SearchMode::Forward, 2), (SearchMode::Reverse, 1)] {
+        let mut opts = SearchOpts::for_mode(&state, mode);
+        for (c, top) in [
+            ('a', Some(first)),
+            ('a', Some(first)),
+            ('b', Some(1)),
+            ('x', None),
+            ('?', Some(1)),
+        ] {
+            opts.ev = Some(make_event_from_keycode(KeyCode::Char(c)));
+            handle_key_press(&mut Vec::new(), &mut opts, |_| true).unwrap();
+            assert_eq!(opts.preview_upper_mark, top, "{mode:?} {}", opts.string);
+        }
+    }
+}
+
+#[test]
 fn shifted_unicode_query_supports_navigation_and_deletion() {
     let mut search_opts = new_search_opts(SearchMode::Forward);
     let mut out = Vec::new();

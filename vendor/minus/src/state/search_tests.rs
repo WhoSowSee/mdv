@@ -1,6 +1,15 @@
 #![allow(clippy::trivial_regex)]
 
-use super::{PagerState, Selection, strip_ansi};
+use super::{PagerState, Selection, preview_size_allowed, strip_ansi};
+
+#[test]
+fn preview_size_limits_are_inclusive() {
+    const MIB: usize = 1 << 20;
+    assert!(preview_size_allowed(5_000, 20_001, MIB + 1));
+    assert!(preview_size_allowed(5_001, 20_000, MIB));
+    assert!(!preview_size_allowed(5_001, 20_001, MIB));
+    assert!(!preview_size_allowed(5_001, 20_000, MIB + 1));
+}
 
 #[test]
 fn backgrounds_follow_foreground_colors() {

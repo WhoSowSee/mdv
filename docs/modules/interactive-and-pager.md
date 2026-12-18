@@ -128,6 +128,16 @@ on that row or below it. Backward search selects the last occurrence on that row
 Both wrap around. Previews scan cached rows until a match is found. Confirmation indexes
 the matches in document order, so the counter is independent of direction.
 
+When an ASCII alphanumeric query grows by appending characters, the preview skips rows
+already ruled out in search order. It checks the entire first matching row again so
+overlapping matches remain eligible. Shortening a query or adding regex syntax restarts
+the scan from the original position.
+
+The default preview requires at least two UTF-8 bytes in the query. It runs on up to
+5,000 logical lines. Larger documents qualify if the pager text, including ANSI sequences,
+fits in 1 MiB and occupies at most 20,000 screen rows after wrapping. These limits apply
+only to previews. Enter searches the entire document.
+
 Preview and confirmation keep the original scroll position when the selected match
 falls within the rows visible at prompt entry. Otherwise, they place the matching row
 at the top, shifting the view up near the end of the document to fill the screen.
