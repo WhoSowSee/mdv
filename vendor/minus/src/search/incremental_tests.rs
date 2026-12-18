@@ -1,6 +1,6 @@
 #![allow(clippy::trivial_regex)]
 
-use super::{IncrementalSearchOpts, incremental_preview};
+use super::{IncrementalSearchOpts, SearchMode, incremental_preview};
 use crate::PagerState;
 
 #[test]
@@ -35,7 +35,7 @@ fn unstyled_preview_and_selected_query_keep_search_behavior() {
     state.reformat_display().unwrap();
     let options = IncrementalSearchOpts::from(&state);
     let query = regex::Regex::new("match").unwrap();
-    let preview = incremental_preview(&options, &query).unwrap();
+    let preview = incremental_preview(&options, &query, SearchMode::Forward).unwrap();
     assert!(preview.rows.iter().any(|row| row.contains("match")));
     assert!(preview.rows.iter().all(|row| !row.contains('\x1b')));
     let search = super::SearchOpts::from(&state);
@@ -61,7 +61,7 @@ fn preview_highlights_matches_before_confirmation() {
     let options = IncrementalSearchOpts::from(&state);
     let query = regex::Regex::new("match").unwrap();
 
-    let preview = incremental_preview(&options, &query).unwrap();
+    let preview = incremental_preview(&options, &query, SearchMode::Forward).unwrap();
     let matching_rows = preview
         .rows
         .iter()
@@ -94,7 +94,7 @@ fn preview_highlights_matches_before_confirmation() {
         background: Some(crate::PromptColor::Red),
     };
     let options = IncrementalSearchOpts::from(&state);
-    let preview = incremental_preview(&options, &query).unwrap();
+    let preview = incremental_preview(&options, &query, SearchMode::Forward).unwrap();
     let custom = preview
         .rows
         .iter()
@@ -130,7 +130,7 @@ fn preview_reports_backfilled_viewport_position() {
     let options = IncrementalSearchOpts::from(&state);
     let query = regex::Regex::new("target").unwrap();
 
-    let preview = incremental_preview(&options, &query).unwrap();
+    let preview = incremental_preview(&options, &query, SearchMode::Forward).unwrap();
 
     assert_eq!(
         preview.upper_mark,
@@ -140,4 +140,59 @@ fn preview_reports_backfilled_viewport_position() {
             .saturating_sub(state.content_rows())
     );
     assert!(preview.rows.last().unwrap().contains("target"));
+}
+
+#[test]
+fn preview_selects_the_directional_occurrence_across_wrapped_rows() {
+    use SearchMode::{Forward, Reverse};
+    let mut state = PagerState::new().unwrap();
+    state.cols = 7;
+    state.rows = 3;
+    state.append_str("top\nhit space Hit HIT\nend\n").unwrap();
+    assert_eq!(state.screen.formatted_lines_count(), 5);
+    state.highlight_styles.search_current.background = Some(crate::PromptColor::Red);
+    let query = super::compile_query("hit").unwrap();
+    for (mode, origin, row, active) in [
+        (Reverse, 0, 3, "HIT"),
+        (Reverse, 2, 1, "hit"),
+        (Reverse, 3, 3, "HIT"),
+        (Forward, 3, 3, "Hit"),
+    ] {
+        state.upper_mark = origin;
+        let options = IncrementalSearchOpts::from(&state);
+        let preview = incremental_preview(&options, &query, mode).unwrap();
+        assert_eq!(preview.upper_mark, row);
+        assert!(
+            preview.rows[0].contains(&format!("\x1b[101m{active}")),
+            "{:?}",
+            preview.rows
+        );
+    }
+}
+
+#[test]
+fn reverse_search_skips_the_line_number_gutter_and_keeps_unicode_ranges() {
+    let mut state = PagerState::new().unwrap();
+    state.line_numbers = crate::LineNumbers::Enabled;
+    state
+        .append_str("текст\nёлка \x1b[32mЁЛКА\x1b[0m\n")
+        .unwrap();
+    let options = IncrementalSearchOpts::from(&state);
+    let mode = SearchMode::Reverse;
+    let number = super::compile_query("1").unwrap();
+    assert!(incremental_preview(&options, &number, mode).is_none());
+    let query = super::compile_query("ёлка").unwrap();
+    let preview = incremental_preview(&options, &query, mode).unwrap();
+    assert!(preview.rows[1].contains("ЁЛКА"));
+
+    let mut matches = Vec::new();
+    super::index_matches(
+        &state.screen.formatted_lines,
+        &query,
+        state.line_number_padding(),
+        &mut matches,
+    );
+    let selected = matches[mode.initial_index(&matches, 0).unwrap()];
+    assert_eq!(selected.row, 1);
+    assert_eq!(selected.range, super::SearchRange { start: 5, end: 9 });
 }

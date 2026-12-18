@@ -107,12 +107,26 @@ pub enum LineInputResult {
 }
 
 impl PagerState {
+    fn search_anchor(&self) -> Option<(usize, usize)> {
+        let search = &self.search_state;
+        let row = search.search_matches.get(search.search_mark)?.row;
+        let line = self.lines_to_row_map.row_to_line(row)?;
+        let source = match self.source_line_map(self.line_navigation_session.is_some()) {
+            Some(map) => map.get(line).copied().flatten()?,
+            None => line,
+        };
+        Some((search.search_matches.len(), source))
+    }
+
     pub(crate) fn replace_mapped_text(
         &mut self,
         text: String,
         navigation: Option<LineNavigation>,
     ) -> Result<(), crate::PromptError> {
         let navigation_view = self.line_navigation_session.is_some();
+        let search_anchor = self
+            .search_anchor()
+            .filter(|_| self.line_navigation.is_some() == navigation.is_some());
         let anchor = self.source_line_map(navigation_view).and_then(|map| {
             let index = self.lines_to_row_map.row_to_line(self.upper_mark)?;
             (0..=index).rev().find_map(|i| {
@@ -130,7 +144,7 @@ impl PagerState {
         self.screen.line_count = self.screen.orig_text.lines().count();
         self.clear_selection();
         self.left_mark = 0;
-        self.reformat_display()?;
+        self.reformat_rows();
         if let Some((source, offset)) = anchor
             && let Some(row) = self.row_for_source_line(source, false)
         {
@@ -143,6 +157,9 @@ impl PagerState {
             self.upper_mark = row.saturating_add(offset.min(next.saturating_sub(row + 1)));
         }
         self.upper_mark = self.upper_mark.min(self.max_upper_mark());
+        if search_anchor.is_none() || search_anchor != self.search_anchor() {
+            self.reselect_search_match();
+        }
         self.format_prompt()
     }
 

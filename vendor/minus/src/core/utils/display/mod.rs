@@ -8,7 +8,7 @@ use crossterm::{
 use std::{cmp::Ordering, convert::TryInto, fmt::Display, io::Write};
 
 use super::term;
-use crate::{LineNumbers, PagerState, error::MinusError, minus_core};
+use crate::{PagerState, error::MinusError};
 
 #[derive(Debug, PartialEq, Eq)]
 pub enum AppendStyle {
@@ -146,8 +146,8 @@ pub fn draw_toc_update(out: &mut impl Write, ps: &mut PagerState) -> Result<(), 
 
 fn encode_full(out: &mut impl Write, ps: &mut PagerState) -> Result<(), MinusError> {
     ps.format_prompt()?;
-    super::term::move_cursor(out, 0, 0, false)?;
-    queue!(out, Clear(ClearType::All))?;
+    term::move_cursor(out, 0, 0, false)?;
+    term::clear_entire_screen(out, false)?;
 
     write_from_pagerstate(out, ps)?;
 
@@ -227,49 +227,6 @@ pub fn draw_append_text<L: Display + AsRef<str>>(
     Ok(())
 }
 
-#[allow(clippy::too_many_arguments)]
-pub fn write_text_checked<L: AsRef<str>>(
-    out: &mut impl Write,
-    lines: &[L],
-    mut upper_mark: usize,
-    rows: usize,
-    cols: usize,
-    line_wrapping: bool,
-    left_mark: usize,
-    line_numbers: LineNumbers,
-    total_line_count: usize,
-    color_depth: crate::ColorDepth,
-) -> Result<(), MinusError> {
-    let line_count = lines.len();
-
-    let writable_rows = rows.saturating_sub(1);
-
-    let mut lower_mark = upper_mark.saturating_add(writable_rows.min(line_count));
-
-    if lower_mark > line_count {
-        upper_mark = line_count.saturating_sub(writable_rows);
-        lower_mark = upper_mark.saturating_add(writable_rows.min(line_count));
-    }
-
-    let display_lines = lines[upper_mark..lower_mark]
-        .iter()
-        .map(|line| color_depth.adapt(line.as_ref()))
-        .collect::<Vec<_>>();
-
-    term::move_cursor(out, 0, 0, false)?;
-    term::clear_entire_screen(out, false)?;
-
-    write_lines(
-        out,
-        &display_lines,
-        cols,
-        line_wrapping,
-        left_mark,
-        line_numbers.is_on(),
-        total_line_count,
-    )
-}
-
 pub fn write_from_pagerstate(out: &mut impl Write, ps: &mut PagerState) -> Result<(), MinusError> {
     let line_count = ps.screen.formatted_lines_count();
 
@@ -281,35 +238,32 @@ pub fn write_from_pagerstate(out: &mut impl Write, ps: &mut PagerState) -> Resul
     write_raw_lines(out, &display_lines, Some("\r"))
 }
 
-pub fn write_lines<L: Display + AsRef<str>>(
+#[cfg(feature = "search")]
+pub fn write_search_rows<L: Display + AsRef<str>>(
     out: &mut impl Write,
     lines: &[L],
     cols: usize,
     line_wrapping: bool,
     left_mark: usize,
-    line_numbers: bool,
-    line_count: usize,
+    prefix_width: usize,
 ) -> crate::Result {
+    term::move_cursor(out, 0, 0, false)?;
+    term::clear_entire_screen(out, false)?;
     if line_wrapping {
         write_raw_lines(out, lines, Some("\r"))
     } else {
-        write_lines_in_horizontal_scroll(out, lines, cols, left_mark, line_numbers, line_count)
+        write_lines_in_horizontal_scroll(out, lines, cols, left_mark, prefix_width)
     }
 }
 
-pub fn write_lines_in_horizontal_scroll<L: AsRef<str>>(
+#[cfg(any(feature = "search", test))]
+fn write_lines_in_horizontal_scroll<L: AsRef<str>>(
     out: &mut impl Write,
     lines: &[L],
     cols: usize,
     start: usize,
-    line_numbers: bool,
-    line_count: usize,
+    prefix_width: usize,
 ) -> crate::Result {
-    let prefix_width = if line_numbers {
-        minus_core::utils::digits(line_count) + LineNumbers::EXTRA_PADDING + 2
-    } else {
-        0
-    };
     for line in lines {
         let (view, _) =
             crate::screen::horizontal_scroll_view(line.as_ref(), cols, start, prefix_width);

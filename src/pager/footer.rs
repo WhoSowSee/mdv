@@ -1,6 +1,8 @@
 use super::styling::foreground;
 use crate::theme::{Color, PagerTheme};
-use minus::{PromptColor, PromptContext, PromptError, PromptLine, PromptSpan, PromptStyle};
+use minus::{
+    PromptColor, PromptContext, PromptError, PromptLine, PromptSpan, PromptStyle, SearchMode,
+};
 use std::path::Path;
 
 const BRAND_TEXT: &str = " MDV ";
@@ -24,7 +26,7 @@ pub(super) struct PagerFooter {
 #[derive(Clone, Copy)]
 struct FooterProgress {
     percentage: u8,
-    search_position: Option<(usize, usize)>,
+    search_position: Option<(SearchMode, usize, usize)>,
     line_navigation_position: Option<usize>,
 }
 
@@ -32,7 +34,9 @@ impl FooterProgress {
     fn from_context(context: &PromptContext<'_>) -> Self {
         Self {
             percentage: context.scroll_percentage(),
-            search_position: context.search_position(),
+            search_position: context
+                .search_position()
+                .map(|(current, total)| (context.search_mode(), current, total)),
             line_navigation_position: context.line_navigation_position(),
         }
     }
@@ -83,9 +87,14 @@ fn add_progress(
     theme: &PagerTheme,
 ) -> Result<PromptLine, PromptError> {
     let progress_style = style(theme, theme.progress.as_ref(), MAIN_BACKGROUND);
-    if let Some((current, total)) = progress.search_position {
+    if let Some((mode, current, total)) = progress.search_position {
+        let direction = match mode {
+            SearchMode::Forward => "↓ ",
+            SearchMode::Reverse => "↑ ",
+            SearchMode::Unknown => "",
+        };
         footer = footer.right(PromptSpan::new(
-            format!(" {current}/{total}"),
+            format!(" {direction}{current}/{total}"),
             style(theme, theme.matches.as_ref(), MAIN_BACKGROUND),
         )?);
     }

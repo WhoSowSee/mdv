@@ -137,15 +137,28 @@ impl Pager {
     #[cfg_attr(docsrs, doc(cfg(feature = "search")))]
     pub fn set_search_prompt(&self, text: impl Into<String>) -> Result<(), MinusError> {
         let text = text.into();
-        validate_single_line(&text)?;
-        Ok(self.tx.send(Command::SetSearchPrompt(Some(text)))?)
+        self.set_search_prompts(text.clone(), text)
+    }
+
+    /// Sets separate single-line prefixes for forward and backward searches.
+    #[cfg(feature = "search")]
+    #[cfg_attr(docsrs, doc(cfg(feature = "search")))]
+    pub fn set_search_prompts(
+        &self,
+        forward: impl Into<String>,
+        reverse: impl Into<String>,
+    ) -> Result<(), MinusError> {
+        let prompts = (forward.into(), reverse.into());
+        validate_single_line(&prompts.0)?;
+        validate_single_line(&prompts.1)?;
+        Ok(self.tx.send(Command::SetSearchPrompts(Some(prompts)))?)
     }
 
     #[cfg(feature = "search")]
     #[cfg_attr(docsrs, doc(cfg(feature = "search")))]
     /// Restores the default search prefixes.
     pub fn clear_search_prompt(&self) -> Result<(), MinusError> {
-        Ok(self.tx.send(Command::SetSearchPrompt(None))?)
+        Ok(self.tx.send(Command::SetSearchPrompts(None))?)
     }
 
     /// Configures source-numbered content used by `:` line-navigation mode.

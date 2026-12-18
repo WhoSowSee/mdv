@@ -64,7 +64,11 @@ pub fn handle_event(
             p.configure_line_navigation(None)?;
             p.screen.orig_text = text;
             p.screen.line_count = p.screen.orig_text.lines().count();
-            p.reformat_display()?;
+            p.reformat_rows();
+            p.upper_mark = p.upper_mark.min(p.max_upper_mark());
+            #[cfg(feature = "search")]
+            p.reselect_search_match();
+            p.format_prompt()?;
             command_queue.push_back(Command::Io(IoCommand::RedrawDisplay));
         }
         Command::UserInput(InputEvent::Exit) => {
@@ -191,16 +195,13 @@ pub fn handle_event(
             command_queue.push_back(Command::Io(IoCommand::RedrawDisplay));
         }
         #[cfg(feature = "search")]
-        Command::UserInput(InputEvent::Search(m)) => {
+        Command::UserInput(InputEvent::Search(mode)) => {
             if p.toc_visible() {
                 p.handle_toc_action(InputEvent::ToggleToc)?;
                 command_queue.push_back(Command::Io(IoCommand::RedrawDisplay));
             }
             dismiss_timed_message(p);
-            p.search_mode = m;
-            p.search_state.search_mode = m;
-            p.search_state.search_mark = 0;
-            command_queue.push_back(Command::Io(IoCommand::FetchSearchQuery));
+            command_queue.push_back(Command::Io(IoCommand::FetchSearchQuery(mode)));
         }
         #[cfg(feature = "search")]
         Command::UserInput(InputEvent::GoToLine) => {
@@ -228,25 +229,25 @@ pub fn handle_event(
         Command::UserInput(InputEvent::NextMatch | InputEvent::MoveToNextMatch(1))
             if p.search_state.search_term.is_some() =>
         {
-            move_to_next_search_match(p, command_queue, 1)?;
+            move_to_next_search_match(p, command_queue, 1);
         }
         #[cfg(feature = "search")]
         Command::UserInput(InputEvent::PrevMatch | InputEvent::MoveToPrevMatch(1))
             if p.search_state.search_term.is_some() =>
         {
-            move_to_previous_search_match(p, command_queue, 1)?;
+            move_to_previous_search_match(p, command_queue, 1);
         }
         #[cfg(feature = "search")]
         Command::UserInput(InputEvent::MoveToNextMatch(n))
             if p.search_state.search_term.is_some() =>
         {
-            move_to_next_search_match(p, command_queue, n)?;
+            move_to_next_search_match(p, command_queue, n);
         }
         #[cfg(feature = "search")]
         Command::UserInput(InputEvent::MoveToPrevMatch(n))
             if p.search_state.search_term.is_some() =>
         {
-            move_to_previous_search_match(p, command_queue, n)?;
+            move_to_previous_search_match(p, command_queue, n);
         }
 
         Command::UserInput(InputEvent::HorizontalScroll(val)) => {
@@ -315,7 +316,7 @@ pub fn handle_event(
             command_queue.push_back(Command::Io(IoCommand::RedrawDisplay));
         }
         #[cfg(feature = "search")]
-        Command::SetSearchPrompt(prompt) => p.search_prompt = prompt,
+        Command::SetSearchPrompts(prompts) => p.search_prompts = prompts,
         #[cfg(feature = "search")]
         Command::SetLineNavigation(navigation) => p.configure_line_navigation(navigation)?,
         Command::SetLineNumbers(ln) => {

@@ -58,9 +58,9 @@ pub fn handle_io_command(
             }
         }
         #[cfg(feature = "search")]
-        IoCommand::FetchSearchQuery => {
+        IoCommand::FetchSearchQuery(mode) => {
             let search_result =
-                with_general_input_paused(user_input_active, || search::fetch_input(out, p))?;
+                with_general_input_paused(user_input_active, || search::fetch_input(out, p, mode))?;
 
             apply_search_result(p, pager, command_queue, search_result)?;
         }

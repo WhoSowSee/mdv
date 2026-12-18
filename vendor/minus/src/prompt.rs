@@ -134,6 +134,13 @@ impl<'a> PromptContext<'a> {
         self.state.follow_output
     }
 
+    /// Returns the direction of the confirmed search, or `Unknown` when inactive.
+    #[must_use]
+    #[cfg(feature = "search")]
+    pub const fn search_mode(&self) -> crate::SearchMode {
+        self.state.search_state.search_mode
+    }
+
     #[must_use]
     #[cfg(feature = "search")]
     pub fn search_position(&self) -> Option<(usize, usize)> {

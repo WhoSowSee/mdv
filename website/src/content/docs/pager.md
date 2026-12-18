@@ -25,7 +25,8 @@ mdv --pager=builtin README.md
 | Key | Action |
 | --- | --- |
 | `?` | Open or close help. |
-| `/` or `Ctrl+F` | Search the document. |
+| `/` or `Ctrl+F` | Search forward. |
+| `Ctrl+R` or `Alt+/` | Search backward. |
 | `t` | Toggle the table of contents. |
 | `:` | Jump to a Markdown source line. |
 | `l` | Cycle line-number modes. |
@@ -36,14 +37,15 @@ mdv --pager=builtin README.md
 | `u` / `Ctrl+U`, `d` / `Ctrl+D` | Half a page up/down. |
 | `g` / `Home`, `G` / `End` | Top/bottom of the document. |
 | `h` / `Left`, `Right` | Horizontal scrolling; `l` is reserved for line numbers in mdv. |
-| `n`, `N` / `p` | Next/previous search occurrence. |
+| `n` | Follow the search direction. |
+| `N` or `p` | Move in the opposite direction. |
 | `q` | Exit the pager. |
 
 The help panel shows the available controls for the current view.
 
 Type a number before a movement key to set the distance for that command.
 For example, `10j` scrolls down ten rows and `5k` scrolls up five.
-After confirming a search, `2n` moves forward two matches and `2p` moves back two.
+After confirming a search, `2n` moves two matches in the search direction and `2p` moves two in the opposite direction.
 With the outline open, `1` through `9` select sections instead.
 
 ## Copy text
@@ -69,6 +71,15 @@ An external pager receives rendered content and uses its own controls. Color-pre
 ## Search behavior
 
 The built-in pager accepts regular expressions and previews matches while you type.
+The search starts at the top row visible when you open the prompt and wraps around the document.
+
+- `Find ↓:` selects the first match on that row or below it.
+- `Find ↑:` selects the last match on that row or above it.
+
+Press Enter to confirm. The footer arrow shows which way `n` moves.
+For example, `↑ 3/5` means the third match in document order is active. Pressing `n` selects
+the second match, while `N` or `p` selects the fourth.
+
 Search ignores case when the pattern contains literal characters and none are uppercase.
 For example, `rust` finds `Rust` and `RUST`, while `Rust` matches only `Rust`.
 
@@ -76,9 +87,9 @@ The `S` in `error\S*` is part of the regex syntax, so the pattern also matches `
 Uppercase letters in ranges such as `[A-Z]` count as literals. Use `(?i)Rust` to ignore
 case explicitly or `(?-i)rust` to match lowercase only.
 
-- After you confirm the search with Enter, `n` wraps from the last match to the first. Both `N` and `p` wrap from the first to the last.
 - Reopening search restores and selects the previous query.
-- Esc closes the prompt while retaining the query and previewed position; outside the prompt, Esc clears search highlighting before exiting on a later Esc.
+- Esc keeps the draft and previewed position. Cancelling a nonempty query or entering an invalid regex preserves the previous search direction and active match.
+- Outside the prompt, Esc clears search highlighting. Press Esc again to exit.
 - Explicitly clearing the query prevents it from being restored.
 - Drag with the left mouse button to select text, then copy; without a nonempty selection, copy leaves the clipboard unchanged.
 

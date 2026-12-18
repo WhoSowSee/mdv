@@ -1,6 +1,6 @@
 use crate::{
     SearchMode,
-    search::{InputStatus, SearchOpts, handle_key_press, write_search_input},
+    search::{InputStatus, SearchOpts, handle_key_press, open_search_input},
 };
 use crossterm::{
     cursor::MoveTo,

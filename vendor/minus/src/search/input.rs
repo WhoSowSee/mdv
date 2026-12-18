@@ -1,6 +1,6 @@
 use super::{
     Clear, ClearType, Duration, Event, FetchInputResult, INVERT, InputStatus, KeyCode, KeyEvent,
-    KeyEventKind, KeyModifiers, MinusError, NORMAL, PagerState, SearchOpts, Write,
+    KeyEventKind, KeyModifiers, MinusError, NORMAL, PagerState, SearchMode, SearchOpts, Write,
     byte_index_at_character_position, compile_query, cursor, event, query_end_position,
     run_incremental_search, term, word_start_positions,
 };
@@ -199,7 +199,7 @@ pub(super) fn write_search_query(
     Ok(())
 }
 
-pub(super) fn write_search_input(
+fn write_search_input(
     out: &mut impl std::io::Write,
     search_opts: &SearchOpts<'_>,
 ) -> Result<(), MinusError> {
@@ -246,15 +246,30 @@ pub(super) fn collapse_query_selection(
     Ok(true)
 }
 
-#[cfg(feature = "search")]
+pub(super) fn open_search_input<'a>(
+    out: &mut impl std::io::Write,
+    ps: &'a PagerState,
+    mode: SearchMode,
+) -> Result<SearchOpts<'a>, MinusError> {
+    let mut search_opts = SearchOpts::for_mode(ps, mode);
+    if search_opts.compiled_regex.is_some() {
+        search_opts.preview_upper_mark = run_incremental_search(
+            out,
+            &search_opts,
+            &ps.search_state.incremental_search_condition,
+        )?;
+    }
+
+    write_search_input(out, &search_opts)?;
+    Ok(search_opts)
+}
+
 pub fn fetch_input(
     out: &mut impl std::io::Write,
     ps: &PagerState,
+    mode: SearchMode,
 ) -> Result<FetchInputResult, MinusError> {
-    let mut search_opts = SearchOpts::from(ps);
-
-    write_search_input(out, &search_opts)?;
-
+    let mut search_opts = open_search_input(out, ps, mode)?;
     loop {
         if event::poll(Duration::from_millis(100)).map_err(|e| MinusError::HandleEvent(e.into()))? {
             let ev = event::read().map_err(|e| MinusError::HandleEvent(e.into()))?;
@@ -274,10 +289,5 @@ pub fn fetch_input(
     write!(out, "{}{}", Clear(ClearType::CurrentLine), cursor::Hide)?;
     out.flush()?;
 
-    Ok(FetchInputResult {
-        string: search_opts.string,
-        compiled_regex: search_opts.compiled_regex,
-        input_status: search_opts.input_status,
-        preview_upper_mark: search_opts.preview_upper_mark,
-    })
+    Ok(search_opts.into())
 }

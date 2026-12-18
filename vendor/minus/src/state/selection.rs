@@ -136,11 +136,7 @@ impl PagerState {
         };
         #[cfg(feature = "search")]
         let row = if self.output_styling && self.source_line_is_highlighted(absolute_row) {
-            Cow::Owned(crate::search::highlight_line_navigation_target(
-                &row,
-                prefix_width,
-                self.color_depth,
-            ))
+            crate::search::highlight_line_navigation_target(row, prefix_width, self.color_depth)
         } else {
             row
         };
@@ -179,14 +175,14 @@ impl PagerState {
                 .and_then(|(_, start, end)| {
                     crate::search::SearchRange { start, end }.after_skipping(skipped_chars)
                 });
-            Cow::Owned(highlight_search_matches(
-                &row,
+            highlight_search_matches(
+                row,
                 search_term,
                 current_range,
                 prefix_width,
                 self.color_depth,
                 self.highlight_styles,
-            ))
+            )
         } else {
             row
         };

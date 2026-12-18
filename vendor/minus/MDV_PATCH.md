@@ -1,14 +1,19 @@
 # mdv-minus
 
-`mdv-minus` 6.1.0 is the mdv-maintained fork of `minus` 5.7.2 from the upstream `v5.7.2` tag. It remains available under the original MIT/Apache-2.0 license, and its library target intentionally keeps the `minus` name. The fork's version is independent of the upstream version.
+`mdv-minus` 6.2.0 is the mdv-maintained fork of `minus` 5.7.2 from the upstream `v5.7.2` tag. It remains available under the original MIT/Apache-2.0 license, and its library target intentionally keeps the `minus` name. The fork's version is independent of the upstream version.
 
 The fork requires Rust 1.95 or newer.
 
 Depend on the fork under that library name:
 
 ```toml
-minus = { package = "mdv-minus", version = "6.1.0" }
+minus = { package = "mdv-minus", version = "6.2.0" }
 ```
+
+## Changes in 6.2.0
+
+- Added `Pager::set_search_prompts` for separate forward and reverse prefixes and `PromptContext::search_mode` for the confirmed direction.
+- Reverse search selects the last match at or above the top row and wraps at the start of the document. Cancelling a nonempty draft or submitting an invalid regex preserves the previous search.
 
 ## Changes in 6.1.0
 
@@ -53,7 +58,7 @@ mdv adds a typed prompt-rendering API:
 - `Pager::clear_prompt_renderer` restores the built-in prompt without recreating the pager.
 - `PromptLine`, `PromptSpan`, `PromptStyle`, `PromptColor`, and `PromptAttribute` provide left/right alignment, Unicode-aware truncation, padding, colors, attributes, and a final style reset without exposing ANSI construction to callers.
 - `Pager::set_prompt_panel` and `Pager::clear_prompt_panel` manage styled lines below the status prompt; panel rows reduce the content viewport and preserve bottom anchoring when toggled.
-- `Pager::set_search_prompt` replaces the `/` or `?` search prefix with validated single-line text, while `Pager::clear_search_prompt` restores the directional default. Search input is drawn on the reserved status row even when a prompt panel is visible.
+- `Pager::set_search_prompt` sets one prefix for both directions. `Pager::set_search_prompts` accepts separate single-line prefixes. `Pager::clear_search_prompt` restores the `/` and `?` defaults.
 - `Pager::send_message_for` displays a message for a fixed duration and uses a generation ID so an older timer cannot clear a newer message.
 - `PagerState::selected_text` returns the active visible selection without ANSI or OSC control sequences, allowing custom input classifiers to choose between selection-aware and whole-document actions.
 - `LineNavigation` and `Pager::set_line_navigation` provide a source-numbered `:` navigation mode with a persistent target indicator and fixed whole-line highlight; `Esc` restores the caller's normal content and line-number mode.

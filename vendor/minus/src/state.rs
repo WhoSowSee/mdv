@@ -115,7 +115,7 @@ pub struct PagerState {
     #[cfg_attr(docsrs, cfg(feature = "search"))]
     pub search_state: SearchState,
     #[cfg(feature = "search")]
-    pub(crate) search_prompt: Option<String>,
+    pub(crate) search_prompts: Option<(String, String)>,
     #[cfg(feature = "search")]
     pub(crate) line_navigation: Option<LineNavigation>,
     #[cfg(feature = "search")]
@@ -195,7 +195,7 @@ impl PagerState {
             #[cfg(feature = "search")]
             search_state: SearchState::default(),
             #[cfg(feature = "search")]
-            search_prompt: None,
+            search_prompts: None,
             #[cfg(feature = "search")]
             line_navigation: None,
             #[cfg(feature = "search")]

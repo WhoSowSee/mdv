@@ -36,7 +36,10 @@ fn cancel_search_clears_highlights_but_keeps_the_query_for_reuse() {
         &is_exited,
     )
     .unwrap();
-    let search_opts = crate::search::SearchOpts::from(&ps);
+    let Some(Command::Io(IoCommand::FetchSearchQuery(mode))) = command_queue.pop_front() else {
+        panic!("missing search prompt");
+    };
+    let search_opts = crate::search::SearchOpts::for_mode(&ps, mode);
 
     assert_eq!(search_opts.string, "pager");
 }
@@ -45,25 +48,22 @@ fn cancel_search_clears_highlights_but_keeps_the_query_for_reuse() {
 #[test]
 fn confirming_an_unedited_restored_query_uses_smart_case() {
     let mut ps = PagerState::new().unwrap();
-    ps.screen.orig_text = "Error error ERROR".to_string();
-    ps.search_state.search_mode = crate::search::SearchMode::Forward;
+    ps.append_str("Error error ERROR").unwrap();
     ps.search_state.last_search_query = "error".to_string();
-    let string = crate::search::SearchOpts::from(&ps).string;
+    let mut opts = crate::search::SearchOpts::for_mode(&ps, crate::SearchMode::Reverse);
+    opts.input_status = crate::search::InputStatus::Confirmed;
+    let result = opts.into();
 
     super::apply_search_result(
         &mut ps,
         &Pager::new(),
         &mut CommandQueue::new_zero(),
-        crate::search::FetchInputResult {
-            string,
-            compiled_regex: None,
-            input_status: crate::search::InputStatus::Confirmed,
-            preview_upper_mark: None,
-        },
+        result,
     )
     .unwrap();
 
     assert_eq!(ps.search_state.search_matches.len(), 3);
+    assert_eq!(ps.search_state.search_mark, 2);
 }
 
 #[cfg(feature = "search")]
@@ -78,6 +78,7 @@ fn manually_cleared_search_input_forgets_the_saved_query() {
         &pager,
         &mut command_queue,
         crate::search::FetchInputResult {
+            search_mode: crate::SearchMode::Forward,
             string: String::new(),
             compiled_regex: None,
             input_status: crate::search::InputStatus::Cancelled,
@@ -111,6 +112,7 @@ fn cancelled_search_input_preserves_the_new_draft() {
         &pager,
         &mut command_queue,
         crate::search::FetchInputResult {
+            search_mode: crate::SearchMode::Reverse,
             string: "[draft".to_string(),
             compiled_regex: None,
             input_status: crate::search::InputStatus::Cancelled,
@@ -141,6 +143,7 @@ fn cancelled_search_input_keeps_incremental_preview_position() {
         &pager,
         &mut command_queue,
         crate::search::FetchInputResult {
+            search_mode: crate::SearchMode::Reverse,
             string: "pager".to_string(),
             compiled_regex: None,
             input_status: crate::search::InputStatus::Cancelled,
@@ -204,7 +207,9 @@ fn empty_search_notification_is_dismissed_by_next_search() {
     assert_eq!(ps.message_id, None);
     assert_eq!(
         command_queue.pop_front(),
-        Some(Command::Io(IoCommand::FetchSearchQuery))
+        Some(Command::Io(IoCommand::FetchSearchQuery(
+            crate::SearchMode::Forward
+        )))
     );
 }
 

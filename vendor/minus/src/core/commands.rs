@@ -20,7 +20,7 @@ pub enum IoCommand {
     SetUpperMark(usize),
     RedrawSelection(usize, usize),
     #[cfg(feature = "search")]
-    FetchSearchQuery,
+    FetchSearchQuery(crate::SearchMode),
     #[cfg(feature = "search")]
     FetchLineNumber,
 }
@@ -46,7 +46,7 @@ pub enum Command {
     SetPromptRenderer(Option<PromptRenderer>),
     SetPromptPanel(Vec<PromptLine>),
     #[cfg(feature = "search")]
-    SetSearchPrompt(Option<String>),
+    SetSearchPrompts(Option<(String, String)>),
     #[cfg(feature = "search")]
     SetLineNavigation(Option<LineNavigation>),
     #[cfg(feature = "search")]
@@ -91,7 +91,7 @@ impl PartialEq for Command {
             ) => left_text == right_text && left_id == right_id,
             (Self::ClearMessage(left), Self::ClearMessage(right)) => left == right,
             #[cfg(feature = "search")]
-            (Self::SetSearchPrompt(left), Self::SetSearchPrompt(right)) => left == right,
+            (Self::SetSearchPrompts(left), Self::SetSearchPrompts(right)) => left == right,
             #[cfg(feature = "search")]
             (Self::SetLineNavigation(left), Self::SetLineNavigation(right)) => left == right,
             #[cfg(feature = "search")]
@@ -138,7 +138,7 @@ impl Debug for Command {
             }
             Self::SetPromptPanel(lines) => write!(f, "SetPromptPanel({})", lines.len()),
             #[cfg(feature = "search")]
-            Self::SetSearchPrompt(prompt) => write!(f, "SetSearchPrompt({prompt:?})"),
+            Self::SetSearchPrompts(prompts) => write!(f, "SetSearchPrompts({prompts:?})"),
             #[cfg(feature = "search")]
             Self::SetLineNavigation(navigation) => {
                 write!(f, "SetLineNavigation({})", navigation.is_some())

@@ -48,7 +48,7 @@ fn footer_layout_contains_all_sections() {
 #[test]
 fn search_and_line_positions_appear_before_document_progress() {
     let progress = FooterProgress {
-        search_position: Some((2, 5)),
+        search_position: Some((SearchMode::Reverse, 2, 5)),
         line_navigation_position: Some(50),
         ..progress(22)
     };
@@ -59,8 +59,8 @@ fn search_and_line_positions_appear_before_document_progress() {
         .unwrap()
         .render_plain(80);
 
-    assert!(plain.ends_with(" 2/5 :50  22%  ? Help "));
-    assert!(transparent.ends_with(" 2/5 :50  22% | ? Help "));
+    assert!(plain.ends_with(" ↑ 2/5 :50  22%  ? Help "));
+    assert!(transparent.ends_with(" ↑ 2/5 :50  22% | ? Help "));
     assert!(
         rendered.matches("38;2;90;90;90").count() >= 2,
         "{}",
@@ -97,7 +97,7 @@ fn footer_uses_expected_colors() {
             ..PagerTheme::default()
         };
         let progress = FooterProgress {
-            search_position: Some((2, 5)),
+            search_position: Some((SearchMode::Forward, 2, 5)),
             ..progress(22)
         };
         for (toc, footer) in [
@@ -113,7 +113,7 @@ fn footer_uses_expected_colors() {
                 (92, "? Help", true),
                 (94, "AGENTS.md", false),
                 (95, "22%", false),
-                (96, "2/5", false),
+                (96, "↓ 2/5", false),
             ] {
                 let prefix = format!("\x1b[{code}m");
                 let section = output

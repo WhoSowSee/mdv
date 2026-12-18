@@ -40,7 +40,7 @@ describe('Interactive documentation previews', () => {
 
   test('stores distinct complete terminal screens in both languages', () => {
     expect(snapshot.version).toBe(rendering.version);
-    for (const [id, count] of [['document-browser', 3], ['builtin-pager', 7]]) {
+    for (const [id, count] of [['document-browser', 3], ['builtin-pager', 8]]) {
       for (const locale of ['en', 'ru']) {
         const { source, variants } = snapshot.previews[id][locale];
         expect(source.length).toBeGreaterThan(0);
@@ -68,15 +68,18 @@ describe('Interactive documentation previews', () => {
       expect(plainTerminalOutput(browser[1].ansi)).toContain('Find: install');
       expect(plainTerminalOutput(browser[1].ansi)).toContain('guides/installation.md');
       expect(plainTerminalOutput(browser[2].ansi)).toContain('close help');
-      const pager = snapshot.previews['builtin-pager'][locale].variants;
-      expect(plainTerminalOutput(pager[1].ansi)).toContain('Find: mdv');
-      expect(plainTerminalOutput(pager[2].ansi)).toContain('01');
-      expect(plainTerminalOutput(pager[2].ansi)).toContain('│');
-      expect(renderTerminalOutput(pager[3].ansi)).toContain('background-color:');
-      expect(pager[3].ansi).not.toBe(pager[0].ansi);
-      expect(plainTerminalOutput(pager[4].ansi)).toMatch(/\n\s*1\s/);
-      expect(plainTerminalOutput(pager[5].ansi)).toContain(':16');
-      expect(plainTerminalOutput(pager[6].ansi)).toContain('close help');
+      const [document, forward, reverse, outline, selection, numbers, line, help] =
+        snapshot.previews['builtin-pager'][locale].variants;
+      expect(plainTerminalOutput(forward.ansi)).toContain('Find ↓: mdv');
+      expect(plainTerminalOutput(reverse.ansi)).toMatch(/↑ \d+\/\d+/);
+      expect(plainTerminalOutput(outline.ansi)).toContain('01');
+      expect(plainTerminalOutput(outline.ansi)).toContain('│');
+      expect(renderTerminalOutput(selection.ansi)).toContain('background-color:');
+      expect(selection.ansi).not.toBe(document.ansi);
+      expect(plainTerminalOutput(numbers.ansi)).toMatch(/\n\s*1\s/);
+      expect(plainTerminalOutput(line.ansi)).toContain(':16');
+      expect(plainTerminalOutput(help.ansi)).toContain('close help');
+      expect(plainTerminalOutput(help.ansi)).toContain('ctrl+r');
     }
   });
 

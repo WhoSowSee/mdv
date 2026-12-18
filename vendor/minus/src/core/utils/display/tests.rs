@@ -740,8 +740,7 @@ fn horizontal_scroll_uses_visible_columns() {
         ),
     ] {
         let mut output = Vec::new();
-        super::write_lines_in_horizontal_scroll(&mut output, &[line], columns, start, false, 1)
-            .unwrap();
+        super::write_lines_in_horizontal_scroll(&mut output, &[line], columns, start, 0).unwrap();
         assert_eq!(
             String::from_utf8(output).unwrap(),
             format!("\r{expected}\n")

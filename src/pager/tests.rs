@@ -6,6 +6,34 @@ use std::sync::atomic::AtomicUsize;
 use tempfile::TempDir;
 
 #[test]
+fn backward_search_shortcuts_preserve_help_and_reload() {
+    use crossterm::event::KeyEventKind;
+    use minus::SearchMode::{Forward, Reverse};
+
+    let ctrl = KeyModifiers::CONTROL;
+    for (key, modifiers, expected) in [
+        ('r', ctrl, Some(Reverse)),
+        ('к', ctrl, Some(Reverse)),
+        ('/', KeyModifiers::ALT, Some(Reverse)),
+        ('f', ctrl, Some(Forward)),
+        ('а', ctrl, Some(Forward)),
+        ('r', KeyModifiers::NONE, None),
+        ('?', KeyModifiers::SHIFT, None),
+        ('/', KeyModifiers::NONE, None),
+    ] {
+        let code = KeyCode::Char(key);
+        let event = Event::Key(KeyEvent::new(code, modifiers));
+        assert_eq!(input::search_shortcut(&event), expected, "{event:?}");
+        let released = Event::Key(KeyEvent::new_with_kind(
+            code,
+            modifiers,
+            KeyEventKind::Release,
+        ));
+        assert_eq!(input::search_shortcut(&released), None);
+    }
+}
+
+#[test]
 fn editor_key_accepts_supported_layouts_without_control_modifiers() {
     for character in ['E', 'e', '\u{0423}', '\u{0443}'] {
         let event = Event::Key(KeyEvent::new(KeyCode::Char(character), KeyModifiers::NONE));
