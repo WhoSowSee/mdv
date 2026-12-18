@@ -156,18 +156,19 @@ fn preview_selects_the_directional_occurrence_across_wrapped_rows() {
     assert_eq!(state.screen.formatted_lines_count(), 5);
     state.highlight_styles.search_current.background = Some(crate::PromptColor::Red);
     let query = super::compile_query("hit").unwrap();
-    for (mode, origin, row, active) in [
-        (Reverse, 0, 3, "HIT"),
-        (Reverse, 2, 1, "hit"),
-        (Reverse, 3, 3, "HIT"),
-        (Forward, 3, 3, "Hit"),
+    for (mode, origin, top, offset, active) in [
+        (Reverse, 0, 3, 0, "HIT"),
+        (Reverse, 2, 1, 0, "hit"),
+        (Reverse, 3, 3, 0, "HIT"),
+        (Forward, 2, 2, 1, "Hit"),
+        (Forward, 3, 3, 0, "Hit"),
     ] {
         state.upper_mark = origin;
         let options = IncrementalSearchOpts::from(&state);
         let preview = incremental_preview(&options, &query, mode).unwrap();
-        assert_eq!(preview.upper_mark, row);
+        assert_eq!(preview.upper_mark, top);
         assert!(
-            preview.rows[0].contains(&format!("\x1b[101m{active}")),
+            preview.rows[offset].contains(&format!("\x1b[101m{active}")),
             "{:?}",
             preview.rows
         );

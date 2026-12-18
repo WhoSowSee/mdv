@@ -38,6 +38,34 @@ fn preview_updates_case_when_editing_a_query() {
 }
 
 #[test]
+fn shortening_the_query_restores_the_original_view() {
+    let mut state = crate::PagerState::new().unwrap();
+    state.rows = 5;
+    state.prompt_panel = vec![crate::PromptLine::plain("shortcuts").unwrap()];
+    state
+        .append_str("intro\nheading\nbody\ncat\ncar\nmore\nend\n")
+        .unwrap();
+    state.upper_mark = 1;
+    let mut opts = SearchOpts::for_mode(&state, SearchMode::Forward);
+
+    for (key, top) in [
+        (KeyCode::Char('c'), None),
+        (KeyCode::Char('a'), Some(1)),
+        (KeyCode::Char('r'), Some(4)),
+        (KeyCode::Backspace, Some(1)),
+    ] {
+        opts.ev = Some(make_event_from_keycode(key));
+        handle_key_press(
+            &mut Vec::new(),
+            &mut opts,
+            &state.search_state.incremental_search_condition,
+        )
+        .unwrap();
+        assert_eq!(opts.preview_upper_mark, top, "{key:?}");
+    }
+}
+
+#[test]
 fn shifted_unicode_query_supports_navigation_and_deletion() {
     let mut search_opts = new_search_opts(SearchMode::Forward);
     let mut out = Vec::new();

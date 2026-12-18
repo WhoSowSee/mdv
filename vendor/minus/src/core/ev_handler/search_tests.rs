@@ -187,6 +187,7 @@ fn confirmed_search_uses_the_top_row_and_document_order() {
         (Reverse, 0, 2, 3),
         (Reverse, 2, 0, 1),
         (Reverse, 3, 2, 3),
+        (Forward, 2, 1, 2),
         (Forward, 3, 1, 3),
         (Forward, 4, 0, 1),
     ] {
