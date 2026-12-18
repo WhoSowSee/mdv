@@ -21,7 +21,6 @@ use parking_lot::{Condvar, Mutex};
 use super::CommandQueue;
 use super::commands::{Command, IoCommand};
 use super::utils::display::{self, AppendStyle};
-use crate::ExitStrategy;
 #[cfg(feature = "search")]
 use crate::{Pager, line_navigation, search};
 use crate::{PagerState, PromptError, error::MinusError, hooks::Hook, input::InputEvent};

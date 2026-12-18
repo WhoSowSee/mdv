@@ -6,9 +6,9 @@ use crate::search::{SearchMatch, SearchMode, SearchOpts, highlight_search_matche
 #[cfg(feature = "search")]
 use crate::LineNavigation;
 use crate::{
-    LineNumbers, PromptContext, PromptError, PromptRenderer,
+    ExitStrategy, LineNumbers, PromptContext, PromptError, PromptRenderer,
     error::{MinusError, TermError},
-    hooks::{Hook, Hooks},
+    hooks::Hooks,
     input::{self, HashedEventRegister},
     minus_core::{
         self, CommandQueue,
@@ -211,14 +211,7 @@ impl PagerState {
             selection_anchor: None,
         };
 
-        state.hooks.add_callback(
-            Hook::PostPagerExit,
-            1,
-            Box::new(|_| {
-                std::process::exit(0);
-            }),
-        );
-
+        state.hooks.set_exit_strategy(&ExitStrategy::ProcessQuit);
         state.format_default_prompt();
         Ok(state)
     }

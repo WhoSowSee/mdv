@@ -1,8 +1,8 @@
 #[cfg(feature = "clipboard")]
 use super::copy_selection;
 use super::{
-    AppendStyle, Arc, AtomicBool, Command, CommandQueue, ExitStrategy, Hook, InputEvent, IoCommand,
-    PagerState, PromptError, queue_prompt_redraw, queue_selection_redraw,
+    AppendStyle, Arc, AtomicBool, Command, CommandQueue, Hook, InputEvent, IoCommand, PagerState,
+    PromptError, queue_prompt_redraw, queue_selection_redraw,
 };
 #[cfg(feature = "search")]
 use super::{
@@ -340,21 +340,7 @@ pub fn handle_event(
             p.highlight_styles = styles;
             command_queue.push_back(Command::Io(IoCommand::RedrawDisplay));
         }
-        Command::SetExitStrategy(es) => {
-            p.hooks.remove_callback(Hook::PostPagerExit, 1);
-            if es == ExitStrategy::ProcessQuit {
-                p.hooks.add_callback(
-                    Hook::PostPagerExit,
-                    1,
-                    Box::new(|_| {
-                        std::process::exit(1);
-                    }),
-                );
-            } else {
-                p.hooks
-                    .add_callback(Hook::PostPagerExit, 1, Box::new(|_| {}));
-            }
-        }
+        Command::SetExitStrategy(strategy) => p.hooks.set_exit_strategy(&strategy),
         Command::LineWrapping(lw) => {
             p.screen.line_wrapping = lw;
             p.reformat_display()?;
