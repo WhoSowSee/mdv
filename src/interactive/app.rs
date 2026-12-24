@@ -1,4 +1,5 @@
 use super::browser::{BrowserState, FilterState};
+use crate::keymap::{BrowserAction, KeyChord, Keymap};
 use crate::terminal::OutputStyle;
 use anyhow::Result;
 use crossterm::event::{KeyCode, KeyEvent, KeyEventKind, KeyModifiers, MouseEvent, MouseEventKind};
@@ -13,6 +14,7 @@ pub(super) enum AppAction {
 }
 
 pub(super) struct App {
+    pub(super) keymap: Keymap<BrowserAction>,
     pub(super) output_style: OutputStyle,
     pub(super) browser: BrowserState,
     pub(super) width: u16,
@@ -20,8 +22,15 @@ pub(super) struct App {
 }
 
 impl App {
-    pub(super) fn new(root: PathBuf, output_style: OutputStyle, width: u16, height: u16) -> Self {
+    pub(super) fn new(
+        root: PathBuf,
+        keymap: Keymap<BrowserAction>,
+        output_style: OutputStyle,
+        width: u16,
+        height: u16,
+    ) -> Self {
         Self {
+            keymap,
             output_style,
             browser: BrowserState::new(root, height),
             width,
@@ -47,20 +56,23 @@ impl App {
         if !matches!(key.kind, KeyEventKind::Press | KeyEventKind::Repeat) {
             return AppAction::None;
         }
-        if key.modifiers.contains(KeyModifiers::CONTROL) {
-            if key.code == KeyCode::Char('c') {
-                return AppAction::Quit;
-            }
-            if key.code == KeyCode::Char('z') {
-                return AppAction::Suspend;
-            }
-            if key.code == KeyCode::Char('f') {
-                self.browser.begin_filter();
-                return AppAction::None;
+        let chord = KeyChord::from(key);
+        if chord == KeyChord::ctrl('c') {
+            return AppAction::Quit;
+        }
+        let action = self.keymap.action(chord);
+        if chord.has_command_modifier() {
+            match action {
+                Some(BrowserAction::Suspend) => return AppAction::Suspend,
+                Some(BrowserAction::Filter) => {
+                    self.browser.begin_filter();
+                    return AppAction::None;
+                }
+                _ => {}
             }
         }
 
-        self.handle_browser_key(key)
+        self.handle_browser_key(key, action)
     }
 
     pub(super) fn handle_mouse(&mut self, mouse: MouseEvent) {
@@ -97,7 +109,7 @@ impl App {
         }
     }
 
-    fn handle_browser_key(&mut self, key: KeyEvent) -> AppAction {
+    fn handle_browser_key(&mut self, key: KeyEvent, action: Option<BrowserAction>) -> AppAction {
         if self.browser.show_error() {
             self.browser.close_error();
             return AppAction::None;
@@ -105,39 +117,39 @@ impl App {
         if self.browser.filter_state() == FilterState::Editing {
             return self.handle_filter_key(key);
         }
-        if key.code == KeyCode::Esc && self.browser.show_full_help() {
-            self.browser.toggle_help();
+        if key.code == KeyCode::Esc {
+            if self.browser.show_full_help() {
+                self.browser.toggle_help();
+            } else {
+                self.browser.cancel_filter();
+            }
             return AppAction::None;
         }
 
-        match key.code {
-            KeyCode::Char('q') => return AppAction::Quit,
-            KeyCode::Esc => self.browser.cancel_filter(),
-            KeyCode::Char('r') => self.browser.refresh(),
-            KeyCode::Char('.') => self.browser.toggle_ignored_files(),
-            KeyCode::Up | KeyCode::Char('k') => self.browser.move_up(),
-            KeyCode::Down | KeyCode::Char('j') => self.browser.move_down(),
-            KeyCode::Home | KeyCode::Char('g') => self.browser.go_top(),
-            KeyCode::End | KeyCode::Char('G') => self.browser.go_bottom(),
-            KeyCode::Left | KeyCode::Char('h' | 'b' | 'u') | KeyCode::PageUp => {
-                self.browser.page_back()
-            }
-            KeyCode::Right | KeyCode::Char('l' | 'f' | 'd') | KeyCode::PageDown => {
-                self.browser.page_forward()
-            }
-            KeyCode::Tab | KeyCode::BackTab | KeyCode::Char('L' | 'H') => {
-                self.browser.next_section()
-            }
-            KeyCode::Char('/') => self.browser.begin_filter(),
-            KeyCode::Char('?') => self.browser.toggle_help(),
-            KeyCode::Char('!') => self.browser.open_error(),
-            KeyCode::Char('e' | 'E' | 'у' | 'У') => {
+        let Some(action) = action else {
+            return AppAction::None;
+        };
+        match action {
+            BrowserAction::Quit => return AppAction::Quit,
+            BrowserAction::Suspend => return AppAction::Suspend,
+            BrowserAction::Open => return self.open_selected_document(),
+            BrowserAction::Edit => {
                 if let Some(document) = self.browser.selected_document() {
                     return AppAction::OpenEditor(document.path.clone());
                 }
             }
-            KeyCode::Enter => return self.open_selected_document(),
-            _ => {}
+            BrowserAction::Refresh => self.browser.refresh(),
+            BrowserAction::ToggleIgnored => self.browser.toggle_ignored_files(),
+            BrowserAction::Filter => self.browser.begin_filter(),
+            BrowserAction::Up => self.browser.move_up(),
+            BrowserAction::Down => self.browser.move_down(),
+            BrowserAction::First => self.browser.go_top(),
+            BrowserAction::Last => self.browser.go_bottom(),
+            BrowserAction::PageBack => self.browser.page_back(),
+            BrowserAction::PageForward => self.browser.page_forward(),
+            BrowserAction::NextSection => self.browser.next_section(),
+            BrowserAction::ShowErrors => self.browser.open_error(),
+            BrowserAction::ToggleHelp => self.browser.toggle_help(),
         }
         AppAction::None
     }
@@ -184,15 +196,20 @@ mod tests {
     use super::super::discovery::DocumentEntry;
     use super::*;
 
-    #[test]
-    fn enter_returns_the_selected_document_for_the_existing_pager() {
-        let browser = BrowserState::for_test(vec![DocumentEntry::for_test("README.md")], 24);
-        let mut app = App {
+    fn app(browser: BrowserState) -> App {
+        App {
+            keymap: Keymap::default(),
             output_style: OutputStyle::Disabled,
             browser,
             width: 80,
             height: 24,
-        };
+        }
+    }
+
+    #[test]
+    fn enter_returns_the_selected_document_for_the_existing_pager() {
+        let browser = BrowserState::for_test(vec![DocumentEntry::for_test("README.md")], 24);
+        let mut app = app(browser);
 
         let action = app.handle_key(KeyEvent::new(KeyCode::Enter, KeyModifiers::NONE));
 
@@ -202,12 +219,7 @@ mod tests {
     #[test]
     fn control_f_starts_filtering() {
         let browser = BrowserState::for_test(vec![DocumentEntry::for_test("README.md")], 24);
-        let mut app = App {
-            output_style: OutputStyle::Disabled,
-            browser,
-            width: 80,
-            height: 24,
-        };
+        let mut app = app(browser);
 
         app.handle_key(KeyEvent::new(KeyCode::Char('f'), KeyModifiers::CONTROL));
 
@@ -224,12 +236,7 @@ mod tests {
             ],
             24,
         );
-        let mut app = App {
-            output_style: OutputStyle::Disabled,
-            browser,
-            width: 80,
-            height: 24,
-        };
+        let mut app = app(browser);
         app.browser.begin_filter();
         app.browser.set_filter("readme");
         app.browser.confirm_filter();
@@ -247,17 +254,57 @@ mod tests {
     #[test]
     fn period_toggles_git_ignored_files() {
         let browser = BrowserState::for_test(Vec::new(), 24);
-        let mut app = App {
-            output_style: OutputStyle::Disabled,
-            browser,
-            width: 80,
-            height: 24,
-        };
+        let mut app = app(browser);
 
         app.handle_key(KeyEvent::new(KeyCode::Char('.'), KeyModifiers::NONE));
         assert!(app.browser.show_ignored_files());
 
         app.handle_key(KeyEvent::new(KeyCode::Char('.'), KeyModifiers::NONE));
         assert!(!app.browser.show_ignored_files());
+    }
+
+    #[test]
+    fn undeclared_modifiers_do_not_trigger_plain_shortcuts() {
+        for modifiers in [KeyModifiers::CONTROL, KeyModifiers::ALT] {
+            let mut app = app(BrowserState::for_test(
+                vec![DocumentEntry::for_test("README.md")],
+                24,
+            ));
+            for character in ['q', 'e'] {
+                let action = app.handle_key(KeyEvent::new(KeyCode::Char(character), modifiers));
+                assert!(
+                    matches!(action, AppAction::None),
+                    "{modifiers:?} {character}"
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn control_shortcuts_work_while_editing_the_filter() {
+        let mut app = app(BrowserState::for_test(
+            vec![
+                DocumentEntry::for_test("docs/one.md"),
+                DocumentEntry::for_test("docs/two.md"),
+            ],
+            24,
+        ));
+        let control = |character| KeyEvent::new(KeyCode::Char(character), KeyModifiers::CONTROL);
+        app.browser.begin_filter();
+        for character in ['d', 'o'] {
+            app.handle_key(KeyEvent::new(KeyCode::Char(character), KeyModifiers::NONE));
+        }
+        assert_eq!(app.browser.query(), "do");
+
+        app.handle_key(control('j'));
+        assert_eq!(app.browser.filter_state(), FilterState::Applied);
+        assert_eq!(app.browser.selected_path(), Some("docs/one.md"));
+        app.handle_key(control('j'));
+        assert_eq!(app.browser.selected_path(), Some("docs/two.md"));
+
+        app.handle_key(control('f'));
+        assert_eq!(app.browser.filter_state(), FilterState::Editing);
+        assert!(matches!(app.handle_key(control('z')), AppAction::Suspend));
+        assert!(matches!(app.handle_key(control('c')), AppAction::Quit));
     }
 }

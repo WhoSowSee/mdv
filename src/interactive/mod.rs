@@ -5,6 +5,7 @@ pub(crate) mod screen;
 
 use crate::config::Config;
 use crate::editor::EditorCommand;
+use crate::keymap::Keymap;
 use crate::pager::{self, PagerBackend, PagerScreen, RefreshCallback};
 use crate::terminal::OutputStyle;
 use anyhow::{Result, anyhow, ensure};
@@ -100,7 +101,7 @@ pub(crate) fn run(
         }
     };
     let (width, height) = crossterm::terminal::size()?;
-    let mut app = App::new(root, output_style, width, height);
+    let mut app = App::new(root, Keymap::default(), output_style, width, height);
     let mut terminal = TerminalSession::enter()?;
     let mut next_frame = Instant::now();
     let mut redraw_pending = true;
@@ -212,7 +213,14 @@ fn open_file_in_pager(
             )
         }) as RefreshCallback
     });
-    pager::page(document, Some(path), refresh, screen, pager_backend)
+    pager::page(
+        document,
+        Some(path),
+        refresh,
+        screen,
+        Keymap::default(),
+        pager_backend,
+    )
 }
 
 fn open_source_in_pager(
@@ -236,6 +244,7 @@ fn open_source_in_pager(
         None,
         None,
         PagerScreen::Alternate,
+        Keymap::default(),
         pager_backend,
     )
 }

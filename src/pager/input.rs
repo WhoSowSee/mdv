@@ -1,10 +1,15 @@
 use super::*;
+use crate::keymap::{KeyAction, KeyChord};
+use minus::input::crossterm_event::{
+    Event, KeyCode, KeyEventKind, KeyModifiers, MouseButton, MouseEventKind,
+};
 
 pub(super) struct PagerInputClassifier {
+    pub(super) keymap: Keymap<PagerAction>,
     pub(super) default: HashedEventRegister<RandomState>,
     pub(super) editor_requested: Arc<AtomicBool>,
     pub(super) editor_enabled: bool,
-    pub(super) help_panel: Vec<PromptLine>,
+    pub(super) help_panel: HelpPanel,
     pub(super) help_theme: crate::theme::PagerTheme,
     pub(super) pager: Pager,
     pub(super) document: Arc<RwLock<PagerDocument>>,
@@ -16,9 +21,9 @@ impl PagerInputClassifier {
     fn set_help_visible(&self, visible: bool, width: usize, toc: bool) {
         let result = if visible {
             let lines = if toc {
-                super::help::build_toc_help_panel(width, &self.help_theme)
+                super::help::build_toc_help_panel(width, &self.keymap, &self.help_theme)
             } else {
-                super::help::fit_help_panel(&self.help_panel, width, &self.help_theme)
+                self.help_panel.render(width, &self.help_theme)
             };
             lines
                 .map_err(minus::error::MinusError::from)
@@ -85,23 +90,22 @@ impl PagerInputClassifier {
 }
 
 impl InputClassifier for PagerInputClassifier {
-    fn classify_input(
-        &self,
-        event: minus::input::crossterm_event::Event,
-        state: &PagerState,
-    ) -> Option<InputEvent> {
+    fn classify_input(&self, event: Event, state: &PagerState) -> Option<InputEvent> {
         let help_visible = state.prompt_panel_rows() > 0;
-        if help_visible && let minus::input::crossterm_event::Event::Resize(width, _) = &event {
+        if help_visible && let Event::Resize(width, _) = &event {
             self.set_help_visible(true, usize::from(*width), state.toc_visible());
         }
-        let default_action = search_shortcut(&event)
-            .map(InputEvent::Search)
-            .or_else(|| self.default.classify_input(event.clone(), state));
+        let action = pager_action(&self.keymap, &event);
+        let native_event = native_event(action, &event);
+        let default_action = match &native_event {
+            Some(event) => self.default.classify_input(event.clone(), state),
+            None => Some(InputEvent::Ignore),
+        };
         let opens_input_prompt = matches!(
             default_action,
             Some(InputEvent::Search(_) | InputEvent::GoToLine)
         );
-        match help_input_action(&event, help_visible, opens_input_prompt) {
+        match help_input_action(action, &event, help_visible, opens_input_prompt) {
             HelpInputAction::Toggle => {
                 self.set_help_visible(!help_visible, state.cols, state.toc_visible());
                 return None;
@@ -116,67 +120,65 @@ impl InputClassifier for PagerInputClassifier {
             HelpInputAction::Forward => {}
         }
 
-        if let Some(action) = state.toc_input(&event) {
+        if let Some(toc_action) = native_event
+            .as_ref()
+            .and_then(|event| state.toc_input(event))
+        {
             if help_visible {
                 self.set_help_visible(false, state.cols, state.toc_visible());
             }
-            return Some(action);
+            return Some(toc_action);
         }
 
-        if is_line_number_key(&event) && self.cycle_line_numbers() {
-            None
-        } else if is_copy_event(&event) {
-            self.copy_contents(state.selected_text());
-            None
-        } else if self.refresh.is_some() && is_reload_key(&event) {
-            self.reload_document();
-            None
-        } else if self.editor_enabled && is_editor_key(&event) {
-            self.editor_requested.store(true, Ordering::SeqCst);
-            Some(InputEvent::Exit)
-        } else {
-            default_action
+        match action {
+            Some(PagerAction::LineNumbers) if self.cycle_line_numbers() => None,
+            Some(PagerAction::Copy) => {
+                self.copy_contents(state.selected_text());
+                None
+            }
+            Some(PagerAction::Reload) if self.refresh.is_some() => {
+                self.reload_document();
+                None
+            }
+            Some(PagerAction::Edit) if self.editor_enabled => {
+                self.editor_requested.store(true, Ordering::SeqCst);
+                Some(InputEvent::Exit)
+            }
+            _ if is_right_click(&event) => {
+                self.copy_contents(state.selected_text());
+                None
+            }
+            _ => default_action,
         }
     }
 }
 
-pub(super) fn search_shortcut(
-    event: &minus::input::crossterm_event::Event,
-) -> Option<minus::SearchMode> {
-    use minus::SearchMode::{Forward, Reverse};
-    use minus::input::crossterm_event::{KeyCode, KeyModifiers};
-
-    let key = event.as_key_press_event()?;
-    match (key.code, key.modifiers) {
-        (KeyCode::Char('r' | 'R' | 'к' | 'К'), KeyModifiers::CONTROL)
-        | (KeyCode::Char('/'), KeyModifiers::ALT) => Some(Reverse),
-        (KeyCode::Char('f' | 'F' | 'а' | 'А'), KeyModifiers::CONTROL) => Some(Forward),
-        _ => None,
+pub(super) fn pager_action(keymap: &Keymap<PagerAction>, event: &Event) -> Option<PagerAction> {
+    let Event::Key(key) = event else {
+        return None;
+    };
+    let action = keymap.action(KeyChord::from(*key))?;
+    match key.kind {
+        KeyEventKind::Press => Some(action),
+        KeyEventKind::Repeat => action.controls_toc().then_some(action),
+        KeyEventKind::Release => None,
     }
 }
 
-pub(super) fn is_editor_key(event: &minus::input::crossterm_event::Event) -> bool {
-    use minus::input::crossterm_event::{Event, KeyCode, KeyEventKind, KeyModifiers};
-
-    matches!(
-        event,
-        Event::Key(key)
-            if key.kind == KeyEventKind::Press
-                && !key.modifiers.intersects(KeyModifiers::CONTROL | KeyModifiers::ALT)
-                && matches!(key.code, KeyCode::Char('E' | 'e' | 'У' | 'у'))
-    )
-}
-
-pub(super) fn is_help_key(event: &minus::input::crossterm_event::Event) -> bool {
-    use minus::input::crossterm_event::{Event, KeyCode, KeyEventKind, KeyModifiers};
-
-    matches!(
-        event,
-        Event::Key(key)
-            if key.kind == KeyEventKind::Press
-                && !key.modifiers.intersects(KeyModifiers::CONTROL | KeyModifiers::ALT)
-                && key.code == KeyCode::Char('?')
-    )
+pub(super) fn native_event(action: Option<PagerAction>, event: &Event) -> Option<Event> {
+    match (action, event) {
+        // `l` keeps scrolling right in documents without line-number views.
+        (Some(PagerAction::LineNumbers), Event::Key(key))
+            if KeyChord::from(*key) == KeyChord::char('l') =>
+        {
+            PagerAction::ScrollRight.native_key().map(Event::Key)
+        }
+        (Some(action), _) => action.native_key().map(Event::Key),
+        (None, Event::Key(key)) => {
+            PagerAction::is_reserved(KeyChord::from(*key)).then(|| event.clone())
+        }
+        (None, _) => Some(event.clone()),
+    }
 }
 
 #[derive(Debug, Eq, PartialEq)]
@@ -188,11 +190,12 @@ pub(super) enum HelpInputAction {
 }
 
 pub(super) fn help_input_action(
-    event: &minus::input::crossterm_event::Event,
+    action: Option<PagerAction>,
+    event: &Event,
     help_visible: bool,
     opens_input_prompt: bool,
 ) -> HelpInputAction {
-    if is_help_key(event) {
+    if action == Some(PagerAction::ToggleHelp) {
         HelpInputAction::Toggle
     } else if help_visible && is_escape_key(event) {
         HelpInputAction::Dismiss
@@ -203,9 +206,7 @@ pub(super) fn help_input_action(
     }
 }
 
-pub(super) fn is_escape_key(event: &minus::input::crossterm_event::Event) -> bool {
-    use minus::input::crossterm_event::{Event, KeyCode, KeyEventKind, KeyModifiers};
-
+fn is_escape_key(event: &Event) -> bool {
     matches!(
         event,
         Event::Key(key)
@@ -215,44 +216,11 @@ pub(super) fn is_escape_key(event: &minus::input::crossterm_event::Event) -> boo
     )
 }
 
-pub(super) fn is_copy_event(event: &minus::input::crossterm_event::Event) -> bool {
-    use minus::input::crossterm_event::{
-        Event, KeyCode, KeyEventKind, KeyModifiers, MouseButton, MouseEventKind,
-    };
-
-    match event {
-        Event::Key(key) => {
-            key.kind == KeyEventKind::Press
-                && key.code == KeyCode::Char('c')
-                && matches!(key.modifiers, KeyModifiers::NONE | KeyModifiers::CONTROL)
-        }
-        Event::Mouse(mouse) => {
-            mouse.kind == MouseEventKind::Down(MouseButton::Right)
-                && mouse.modifiers == KeyModifiers::NONE
-        }
-        _ => false,
-    }
-}
-
-pub(super) fn is_reload_key(event: &minus::input::crossterm_event::Event) -> bool {
-    is_plain_character_key(event, 'r')
-}
-
-pub(super) fn is_line_number_key(event: &minus::input::crossterm_event::Event) -> bool {
-    is_plain_character_key(event, 'l')
-}
-
-pub(super) fn is_plain_character_key(
-    event: &minus::input::crossterm_event::Event,
-    character: char,
-) -> bool {
-    use minus::input::crossterm_event::{Event, KeyCode, KeyEventKind, KeyModifiers};
-
+pub(super) fn is_right_click(event: &Event) -> bool {
     matches!(
         event,
-        Event::Key(key)
-            if key.kind == KeyEventKind::Press
-                && key.modifiers == KeyModifiers::NONE
-                && key.code == KeyCode::Char(character)
+        Event::Mouse(mouse)
+            if mouse.kind == MouseEventKind::Down(MouseButton::Right)
+                && mouse.modifiers == KeyModifiers::NONE
     )
 }

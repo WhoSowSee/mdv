@@ -2,6 +2,7 @@ use super::*;
 
 pub(super) fn browser_mini_help(
     browser: &BrowserState,
+    keymap: &Keymap<BrowserAction>,
     width: usize,
     output_style: OutputStyle,
 ) -> String {
@@ -17,8 +18,11 @@ pub(super) fn browser_mini_help(
 
     let mut help = String::from("   ");
     let mut help_width = display_width(&help);
-    for (index, &(key, default_label)) in entries.iter().enumerate() {
-        let label = browser_help_label(browser, key, default_label);
+    let entries = entries
+        .iter()
+        .filter_map(|&entry| resolve_help_entry(browser, keymap, entry))
+        .collect::<Vec<_>>();
+    for (index, (key, label)) in entries.iter().enumerate() {
         let has_next = index + 1 < entries.len();
         let entry_width =
             display_width(key) + 1 + display_width(label) + if has_next { 3 } else { 0 };
@@ -118,24 +122,27 @@ pub(super) fn browser_filter_full_help(output_style: OutputStyle) -> Vec<String>
         .collect()
 }
 
-pub(super) fn browser_full_help(browser: &BrowserState, output_style: OutputStyle) -> Vec<String> {
+pub(super) fn browser_full_help(
+    browser: &BrowserState,
+    keymap: &Keymap<BrowserAction>,
+    output_style: OutputStyle,
+) -> Vec<String> {
+    let rows = BROWSER_FULL_HELP_ROWS.map(|row| {
+        row.map(|entry| entry.and_then(|entry| resolve_help_entry(browser, keymap, entry)))
+    });
     let column_widths: [(usize, usize); 4] = std::array::from_fn(|column| {
-        BROWSER_FULL_HELP_ROWS
-            .iter()
-            .fold((0, 0), |(key_width, label_width), row| match row[column] {
-                Some((key, default_label)) => {
-                    let label = browser_help_label(browser, key, default_label);
-                    (
-                        key_width.max(display_width(key)),
-                        label_width.max(display_width(label)),
-                    )
-                }
-                None => (key_width, label_width),
-            })
+        rows.iter().filter_map(|row| row[column].as_ref()).fold(
+            (0, 0),
+            |(key_width, label_width), (key, label)| {
+                (
+                    key_width.max(display_width(key)),
+                    label_width.max(display_width(label)),
+                )
+            },
+        )
     });
 
-    BROWSER_FULL_HELP_ROWS
-        .iter()
+    rows.iter()
         .map(|row| {
             let last_column = row.iter().rposition(Option::is_some).unwrap_or(0);
             let mut line = String::from("   ");
@@ -144,9 +151,8 @@ pub(super) fn browser_full_help(browser: &BrowserState, output_style: OutputStyl
                     line.push_str("    ");
                 }
                 let (key_width, label_width) = column_widths[column];
-                match row[column] {
-                    Some((key, default_label)) => {
-                        let label = browser_help_label(browser, key, default_label);
+                match &row[column] {
+                    Some((key, label)) => {
                         line.push_str(&styled(
                             key,
                             Some(BROWSER_HELP_KEY),
@@ -174,16 +180,25 @@ pub(super) fn browser_full_help(browser: &BrowserState, output_style: OutputStyl
         .collect()
 }
 
-fn browser_help_label(
+fn resolve_help_entry(
     browser: &BrowserState,
-    key: &'static str,
-    default_label: &'static str,
-) -> &'static str {
-    if key == "." && browser.show_ignored_files() {
-        "hide ignored"
-    } else {
-        default_label
-    }
+    keymap: &Keymap<BrowserAction>,
+    (keys, default_label): HelpEntry,
+) -> Option<(String, &'static str)> {
+    let key = match keys {
+        HelpKeys::Action(action) => keymap.label(&[action]),
+        HelpKeys::Pair(first, second) => {
+            keymap.pair_label(first, second, " ", KeyLabelStyle::Lower)
+        }
+        HelpKeys::Fixed(key) => key.to_owned(),
+    };
+    let label = match keys {
+        HelpKeys::Action(BrowserAction::ToggleIgnored) if browser.show_ignored_files() => {
+            "hide ignored"
+        }
+        _ => default_label,
+    };
+    (!key.is_empty()).then_some((key, label))
 }
 
 pub(super) fn item_prefix(selected: bool, output_style: OutputStyle) -> String {
@@ -214,6 +229,7 @@ pub(super) fn browser_footer_rows(height: u16, browser: &BrowserState) -> (u16, 
 pub(super) fn draw_browser_help(
     frame: &mut ScreenFrame,
     browser: &BrowserState,
+    keymap: &Keymap<BrowserAction>,
     start_y: u16,
     width: usize,
     output_style: OutputStyle,
@@ -222,8 +238,8 @@ pub(super) fn draw_browser_help(
     let rows = match (editing, browser.show_full_help()) {
         (true, true) => browser_filter_full_help(output_style),
         (true, false) => vec![browser_filter_help(output_style)],
-        (false, true) => browser_full_help(browser, output_style),
-        (false, false) => vec![browser_mini_help(browser, width, output_style)],
+        (false, true) => browser_full_help(browser, keymap, output_style),
+        (false, false) => vec![browser_mini_help(browser, keymap, width, output_style)],
     };
     for (index, row) in rows.iter().enumerate() {
         let row = truncate_styled(row, width.saturating_sub(1));

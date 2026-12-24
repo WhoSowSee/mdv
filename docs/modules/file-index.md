@@ -152,6 +152,16 @@ Color schema and migration checks: [color.rs](../../src/config/tests/color.rs).
 
 Additional tests: [interactive_tests.rs](../../src/interactive_tests.rs).
 
+## `src/keymap/`
+
+| File | Responsibility |
+|---|---|
+| [keymap.rs](../../src/keymap.rs) | Binding lookup and help labels shared by the browser and the pager. |
+| [keymap/key.rs](../../src/keymap/key.rs) | Key normalization and formatting. |
+| [keymap/browser.rs](../../src/keymap/browser.rs) | Browser actions and default keys. |
+| [keymap/pager.rs](../../src/keymap/pager.rs) | Pager actions, default keys, and their `minus` equivalents. |
+| [keymap/tests.rs](../../src/keymap/tests.rs) | Key event normalization. |
+
 ## `src/pager/`
 
 | File | Responsibility |
@@ -167,7 +177,7 @@ Additional tests: [interactive_tests.rs](../../src/interactive_tests.rs).
 | [warmup/tests/concurrency.rs](../../src/pager/warmup/tests/concurrency.rs) | Concurrent switching, refresh, and exit during background rendering. |
 | [page.rs](../../src/pager/page.rs) | `minus` pager setup and event loop. |
 | [rendering.rs](../../src/pager/rendering.rs) | Pager view factories, prefixes, and source-line maps. |
-| [input.rs](../../src/pager/input.rs) | Custom keys and classifier. |
+| [input.rs](../../src/pager/input.rs) | Classification of pager actions and forwarding to `minus`. |
 | [toc.rs](../../src/pager/toc.rs) | Source-mapped headings and normalized table-of-contents entries. |
 | [interrupt.rs](../../src/pager/interrupt.rs) | Parent and child interrupt handling for external pager processes. |
 | [operations.rs](../../src/pager/operations.rs) | Refresh, clipboard, and messages. |

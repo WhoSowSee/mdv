@@ -83,7 +83,14 @@ pub(super) fn draw_browser(frame: &mut ScreenFrame, app: &App) -> Result<()> {
             ),
         );
     }
-    draw_browser_help(frame, browser, help_y, app.width as usize, output_style);
+    draw_browser_help(
+        frame,
+        browser,
+        &app.keymap,
+        help_y,
+        app.width as usize,
+        output_style,
+    );
     if browser.filter_state() == FilterState::Editing {
         let filter_text = truncate_plain(
             &format!("Find: {}", browser.query()),

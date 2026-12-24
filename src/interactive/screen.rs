@@ -1,5 +1,6 @@
 use super::app::App;
 use super::browser::{BrowserSection, BrowserState, FilterState};
+use crate::keymap::{BrowserAction, KeyLabelStyle, Keymap};
 use crate::terminal::{AnsiStyle, HELP_DESCRIPTION_COLOR as BROWSER_HELP_LABEL, OutputStyle};
 use crate::utils::{consume_escape_sequence, display_width, display_width_ansi};
 use anyhow::{Context, Result};
@@ -46,48 +47,76 @@ const BROWSER_HELP_SEPARATOR: Color = Color::Rgb {
     g: 60,
     b: 60,
 };
-const BROWSER_MINI_HELP: &[(&str, &str)] = &[
-    ("h/l ←/→", "page"),
-    ("/", "find"),
-    (".", "show ignored"),
-    ("r", "refresh"),
-    ("e", "edit"),
-    ("q", "quit"),
-    ("?", "more"),
+
+#[derive(Clone, Copy)]
+enum HelpKeys {
+    Action(BrowserAction),
+    Pair(BrowserAction, BrowserAction),
+    Fixed(&'static str),
+}
+
+type HelpEntry = (HelpKeys, &'static str);
+
+const BROWSER_MINI_HELP: &[HelpEntry] = &[
+    (
+        HelpKeys::Pair(BrowserAction::PageBack, BrowserAction::PageForward),
+        "page",
+    ),
+    (HelpKeys::Action(BrowserAction::Filter), "find"),
+    (
+        HelpKeys::Action(BrowserAction::ToggleIgnored),
+        "show ignored",
+    ),
+    (HelpKeys::Action(BrowserAction::Refresh), "refresh"),
+    (HelpKeys::Action(BrowserAction::Edit), "edit"),
+    (HelpKeys::Action(BrowserAction::Quit), "quit"),
+    (HelpKeys::Action(BrowserAction::ToggleHelp), "more"),
 ];
-const BROWSER_FILTERED_MINI_HELP: &[(&str, &str)] = &[
-    ("tab", "section"),
-    ("/", "edit search"),
-    ("esc", "clear filter"),
-    (".", "show ignored"),
-    ("r", "refresh"),
-    ("e", "edit"),
-    ("q", "quit"),
-    ("?", "more"),
+const BROWSER_FILTERED_MINI_HELP: &[HelpEntry] = &[
+    (HelpKeys::Action(BrowserAction::NextSection), "section"),
+    (HelpKeys::Action(BrowserAction::Filter), "edit search"),
+    (HelpKeys::Fixed("esc"), "clear filter"),
+    (
+        HelpKeys::Action(BrowserAction::ToggleIgnored),
+        "show ignored",
+    ),
+    (HelpKeys::Action(BrowserAction::Refresh), "refresh"),
+    (HelpKeys::Action(BrowserAction::Edit), "edit"),
+    (HelpKeys::Action(BrowserAction::Quit), "quit"),
+    (HelpKeys::Action(BrowserAction::ToggleHelp), "more"),
 ];
-const BROWSER_FULL_HELP_ROWS: [[Option<(&str, &str)>; 4]; 4] = [
+const BROWSER_FULL_HELP_ROWS: [[Option<HelpEntry>; 4]; 4] = [
     [
-        Some(("enter", "open")),
-        Some(("/", "find")),
-        Some(("e", "edit")),
-        Some(("r", "refresh")),
+        Some((HelpKeys::Action(BrowserAction::Open), "open")),
+        Some((HelpKeys::Action(BrowserAction::Filter), "find")),
+        Some((HelpKeys::Action(BrowserAction::Edit), "edit")),
+        Some((HelpKeys::Action(BrowserAction::Refresh), "refresh")),
     ],
     [
-        Some(("j/k ↑/↓", "choose")),
-        Some(("esc", "clear")),
-        Some(("!", "errors")),
-        Some(("q", "quit")),
+        Some((
+            HelpKeys::Pair(BrowserAction::Down, BrowserAction::Up),
+            "choose",
+        )),
+        Some((HelpKeys::Fixed("esc"), "clear")),
+        Some((HelpKeys::Action(BrowserAction::ShowErrors), "errors")),
+        Some((HelpKeys::Action(BrowserAction::Quit), "quit")),
     ],
     [
-        Some(("h/l ←/→", "page")),
-        Some(("tab", "section")),
-        Some(("?", "close help")),
+        Some((
+            HelpKeys::Pair(BrowserAction::PageBack, BrowserAction::PageForward),
+            "page",
+        )),
+        Some((HelpKeys::Action(BrowserAction::NextSection), "section")),
+        Some((HelpKeys::Action(BrowserAction::ToggleHelp), "close help")),
         None,
     ],
     [
-        Some(("g/home", "first")),
-        Some(("G/end", "last")),
-        Some((".", "show ignored")),
+        Some((HelpKeys::Action(BrowserAction::First), "first")),
+        Some((HelpKeys::Action(BrowserAction::Last), "last")),
+        Some((
+            HelpKeys::Action(BrowserAction::ToggleIgnored),
+            "show ignored",
+        )),
         None,
     ],
 ];

@@ -9,6 +9,10 @@ fn theme(transparent: bool) -> PagerTheme {
 
 use unicode_width::UnicodeWidthStr;
 
+fn keys() -> FooterKeys {
+    FooterKeys::new(&Keymap::default())
+}
+
 fn progress(percentage: u8) -> FooterProgress {
     FooterProgress {
         percentage,
@@ -19,7 +23,7 @@ fn progress(percentage: u8) -> FooterProgress {
 
 #[test]
 fn footer_layout_contains_all_sections() {
-    let plain = build_footer("AGENTS.md", progress(22), &theme(false))
+    let plain = build_footer("AGENTS.md", progress(22), &keys(), &theme(false))
         .unwrap()
         .render_plain(80);
 
@@ -28,8 +32,14 @@ fn footer_layout_contains_all_sections() {
     assert!(plain.ends_with("  22%  ? Help "));
     for transparent in [false, true] {
         for width in [60, 80, 120] {
-            let hint =
-                build_toc_footer("README.md", progress(22), &theme(transparent), width).unwrap();
+            let hint = build_toc_footer(
+                "README.md",
+                progress(22),
+                &keys(),
+                &theme(transparent),
+                width,
+            )
+            .unwrap();
             let text = hint.render_plain(width);
             assert_eq!(text.width(), width);
             assert!(text.contains("MDV | README.md") && text.contains("? keys"));
@@ -52,10 +62,10 @@ fn search_and_line_positions_appear_before_document_progress() {
         line_navigation_position: Some(50),
         ..progress(22)
     };
-    let footer = build_footer("AGENTS.md", progress, &theme(false)).unwrap();
+    let footer = build_footer("AGENTS.md", progress, &keys(), &theme(false)).unwrap();
     let plain = footer.render_plain(80);
     let rendered = footer.render(80);
-    let transparent = build_footer("AGENTS.md", progress, &theme(true))
+    let transparent = build_footer("AGENTS.md", progress, &keys(), &theme(true))
         .unwrap()
         .render_plain(80);
 
@@ -70,14 +80,19 @@ fn search_and_line_positions_appear_before_document_progress() {
 
 #[test]
 fn explicit_title_overrides_the_file_name() {
-    let footer = PagerFooter::new(Some("Help"), Some(Path::new("README.md")), &theme(false));
+    let footer = PagerFooter::new(
+        Some("Help"),
+        Some(Path::new("README.md")),
+        keys(),
+        &theme(false),
+    );
 
     assert_eq!(footer.title, "Help");
 }
 
 #[test]
 fn footer_uses_expected_colors() {
-    let rendered = build_footer("AGENTS.md", progress(22), &theme(false))
+    let rendered = build_footer("AGENTS.md", progress(22), &keys(), &theme(false))
         .unwrap()
         .render(80);
 
@@ -101,10 +116,13 @@ fn footer_uses_expected_colors() {
             ..progress(22)
         };
         for (toc, footer) in [
-            (false, build_footer("AGENTS.md", progress, &theme).unwrap()),
+            (
+                false,
+                build_footer("AGENTS.md", progress, &keys(), &theme).unwrap(),
+            ),
             (
                 true,
-                build_toc_footer("AGENTS.md", progress, &theme, 100).unwrap(),
+                build_toc_footer("AGENTS.md", progress, &keys(), &theme, 100).unwrap(),
             ),
         ] {
             let output = footer.render(100);
@@ -136,7 +154,7 @@ fn footer_uses_expected_colors() {
 
 #[test]
 fn transparent_footer_uses_separators_without_background() {
-    let footer = build_footer("AGENTS.md", progress(22), &theme(true)).unwrap();
+    let footer = build_footer("AGENTS.md", progress(22), &keys(), &theme(true)).unwrap();
     let plain = footer.render_plain(80);
 
     assert!(plain.starts_with(" MDV | AGENTS.md"));
@@ -148,9 +166,14 @@ fn transparent_footer_uses_separators_without_background() {
 
 #[test]
 fn long_unicode_file_name_is_truncated_to_terminal_width() {
-    let plain = build_footer("very-long-file-name-📚.md", progress(7), &theme(false))
-        .unwrap()
-        .render_plain(32);
+    let plain = build_footer(
+        "very-long-file-name-📚.md",
+        progress(7),
+        &keys(),
+        &theme(false),
+    )
+    .unwrap()
+    .render_plain(32);
 
     assert_eq!(plain.width(), 32);
     assert!(plain.contains('…'));
@@ -158,7 +181,7 @@ fn long_unicode_file_name_is_truncated_to_terminal_width() {
 
 #[test]
 fn narrow_footer_never_exceeds_terminal_width() {
-    let footer = build_footer("README.md", progress(100), &theme(false)).unwrap();
+    let footer = build_footer("README.md", progress(100), &keys(), &theme(false)).unwrap();
     for columns in 0..20 {
         assert_eq!(footer.render_plain(columns).width(), columns);
     }

@@ -1,3 +1,4 @@
+use crate::keymap::{KeyLabelStyle, Keymap, PagerAction};
 use minus::{PromptColor, PromptError, PromptLine, PromptStyle};
 use std::cmp::Reverse;
 use unicode_width::UnicodeWidthStr;
@@ -10,7 +11,8 @@ const HELP_BACKGROUND: PromptColor = PromptColor::Rgb {
     g: 27,
     b: 27,
 };
-const HELP_COLUMN_WIDTH: usize = 26;
+const MIN_HELP_COLUMN_WIDTH: usize = 26;
+const HELP_GAP: usize = 2;
 
 fn help_style(theme: &crate::theme::PagerTheme) -> PromptStyle {
     let style = super::styling::foreground(PromptStyle::default(), theme.help.as_ref());
@@ -23,37 +25,57 @@ fn help_style(theme: &crate::theme::PagerTheme) -> PromptStyle {
 
 pub(super) fn build_toc_help_panel(
     width: usize,
+    keymap: &Keymap<PagerAction>,
     theme: &crate::theme::PagerTheme,
 ) -> Result<Vec<PromptLine>, PromptError> {
     let style = help_style(theme);
+    let pair = |first, second| keymap.pair_label(first, second, " or ", KeyLabelStyle::Title);
+    let close_help = match keymap.label(&[PagerAction::ToggleHelp]) {
+        keys if keys.is_empty() => "Esc".to_owned(),
+        keys => format!("{keys} / Esc"),
+    };
     let groups = [
         [
-            ("1–9", "select / cycle"),
-            ("Alt+↑/↓", "entries"),
-            ("Shift+↑/↓ or J/K", "sections"),
-            ("Mouse click", "select"),
+            ("1–9".to_owned(), "select / cycle"),
+            (
+                pair(PagerAction::TocPreviousEntry, PagerAction::TocNextEntry),
+                "entries",
+            ),
+            (
+                pair(PagerAction::TocNextSection, PagerAction::TocPreviousSection),
+                "sections",
+            ),
+            ("Mouse click".to_owned(), "select"),
         ],
         [
-            ("Alt+Shift+↑/↓ or U/D", "scroll"),
-            ("Mouse wheel", "scroll"),
-            ("t", "close contents"),
-            ("? / Esc", "close help"),
+            (
+                pair(PagerAction::TocScrollUp, PagerAction::TocScrollDown),
+                "scroll",
+            ),
+            ("Mouse wheel".to_owned(), "scroll"),
+            (keymap.label(&[PagerAction::ToggleToc]), "close contents"),
+            (close_help, "close help"),
         ],
     ];
     let groups = groups.map(|group| {
-        let key_width = group
+        let items = group
+            .into_iter()
+            .filter(|(keys, _)| !keys.is_empty())
+            .collect::<Vec<_>>();
+        let key_width = items
             .iter()
             .map(|(keys, _)| keys.width())
             .max()
             .unwrap_or(0);
-        group.map(|(keys, description)| {
-            format!(
-                "{keys}{}{description}",
-                " ".repeat(key_width - keys.width() + 2)
-            )
-        })
+        items
+            .into_iter()
+            .map(|(keys, description)| {
+                let padding = " ".repeat(key_width - keys.width() + HELP_GAP);
+                format!("{keys}{padding}{description}")
+            })
+            .collect::<Vec<_>>()
     });
-    let mut lines = vec![help_line(None, style)?];
+    let mut lines = vec![blank_line(style)];
     let required_width = groups
         .iter()
         .flatten()
@@ -64,10 +86,10 @@ pub(super) fn build_toc_help_panel(
         + 4;
     let rows = if width >= required_width {
         let column = width.saturating_sub(4) / 2;
-        groups[0]
-            .iter()
-            .zip(groups[1].iter())
-            .map(|(left, right)| {
+        (0..groups[0].len().max(groups[1].len()))
+            .map(|index| {
+                let [left, right] =
+                    [0, 1].map(|group| groups[group].get(index).map_or("", String::as_str));
                 let mut row = HelpRow::new();
                 row.push(left);
                 row.push(&" ".repeat(column.saturating_sub(left.width()) + 2));
@@ -77,11 +99,11 @@ pub(super) fn build_toc_help_panel(
             .collect::<Vec<_>>()
     } else {
         groups
-            .into_iter()
+            .iter()
             .flatten()
             .map(|text| {
                 let mut row = HelpRow::new();
-                row.push(&text);
+                row.push(text);
                 row
             })
             .collect()
@@ -89,44 +111,8 @@ pub(super) fn build_toc_help_panel(
     for row in rows {
         lines.extend(row.wrap(width.max(1), style)?);
     }
-    lines.push(help_line(None, style)?);
+    lines.push(blank_line(style));
     Ok(lines)
-}
-
-pub(super) fn fit_help_panel(
-    lines: &[PromptLine],
-    width: usize,
-    theme: &crate::theme::PagerTheme,
-) -> Result<Vec<PromptLine>, PromptError> {
-    if width >= 78 {
-        return Ok(lines.to_vec());
-    }
-    let style = help_style(theme);
-    let columns = if width >= 52 { 2 } else { 1 };
-    let mut items = Vec::new();
-    for column in 0..3 {
-        for line in lines {
-            let text = line.render_plain(80);
-            let item = text
-                .chars()
-                .skip(2 + column * HELP_COLUMN_WIDTH)
-                .take(HELP_COLUMN_WIDTH)
-                .collect::<String>();
-            if !item.trim().is_empty() {
-                items.push(item.trim_end().to_owned());
-            }
-        }
-    }
-    let mut result = vec![help_line(None, style)?];
-    for items in items.chunks(columns) {
-        let mut row = HelpRow::new();
-        for item in items {
-            row.push(&format!("{item:<HELP_COLUMN_WIDTH$}"));
-        }
-        result.push(row.render(style)?);
-    }
-    result.push(help_line(None, style)?);
-    Ok(result)
 }
 
 pub(super) struct PagerCapabilities {
@@ -136,97 +122,153 @@ pub(super) struct PagerCapabilities {
     pub(super) line_number_toggle_enabled: bool,
 }
 
-pub(super) fn build_help_panel(
-    capabilities: PagerCapabilities,
-    theme: &crate::theme::PagerTheme,
-) -> Result<Vec<PromptLine>, PromptError> {
-    let PagerCapabilities {
-        editor_enabled,
-        reload_enabled,
-        line_navigation_enabled,
-        line_number_toggle_enabled,
-    } = capabilities;
-    let style = help_style(theme);
-    let scrolling = longest_shortcuts_first([
-        "k/↑      up",
-        "j/↓      down",
-        "b/pgup   page up",
-        "f/pgdn   page down",
-        "u        ½ page up",
-        "d        ½ page down",
-    ]);
-    let navigation = longest_shortcuts_first(
-        [
-            Some("g/home   go to top"),
-            Some("G/end    go to bottom"),
-            Some("/        search ↓"),
-            Some("ctrl+r   search ↑"),
-            line_navigation_enabled.then_some("t        contents"),
-            line_navigation_enabled.then_some(":        source line"),
-            line_number_toggle_enabled.then_some("l        line numbers"),
-        ]
-        .into_iter()
-        .flatten(),
-    );
-    let actions = longest_shortcuts_first(
-        [
-            Some("c       copy contents"),
-            editor_enabled.then_some("e       edit document"),
-            reload_enabled.then_some("r       reload document"),
-            Some("?       toggle help"),
-            Some("esc     close help"),
-            Some("q       quit"),
-        ]
-        .into_iter()
-        .flatten(),
-    );
-
-    let row_count = scrolling.len().max(navigation.len()).max(actions.len());
-    let mut rows = Vec::with_capacity(row_count + 2);
-    rows.push(help_line(None, style)?);
-    for index in 0..row_count {
-        rows.push(help_line(
-            Some([
-                scrolling.get(index).copied(),
-                navigation.get(index).copied(),
-                actions.get(index).copied(),
-            ]),
-            style,
-        )?);
-    }
-    rows.push(help_line(None, style)?);
-    Ok(rows)
+pub(super) struct HelpPanel {
+    columns: [Vec<String>; 3],
+    column_width: usize,
 }
 
-fn longest_shortcuts_first<'a>(items: impl IntoIterator<Item = &'a str>) -> Vec<&'a str> {
-    let mut items = items.into_iter().collect::<Vec<_>>();
-    items.sort_by_key(|item| Reverse(shortcut_width(item)));
-    items
-}
-
-fn shortcut_width(item: &str) -> usize {
-    item.split_whitespace()
-        .next()
-        .map_or(0, UnicodeWidthStr::width)
-}
-
-fn help_line(
-    columns: Option<[Option<&str>; 3]>,
-    style: PromptStyle,
-) -> Result<PromptLine, PromptError> {
-    let Some(columns) = columns else {
-        return Ok(PromptLine::new().fill_style(style));
-    };
-    let mut row = HelpRow::new();
-    for (index, item) in columns.into_iter().enumerate() {
-        let item = item.unwrap_or_default();
-        if index < 2 {
-            row.push(&format!("{item:<HELP_COLUMN_WIDTH$}"));
-        } else {
-            row.push(item);
+impl HelpPanel {
+    pub(super) fn new(capabilities: PagerCapabilities, keymap: &Keymap<PagerAction>) -> Self {
+        let PagerCapabilities {
+            editor_enabled,
+            reload_enabled,
+            line_navigation_enabled,
+            line_number_toggle_enabled,
+        } = capabilities;
+        let item = |actions: &[PagerAction], description| (keymap.label(actions), description);
+        let item_if = |enabled: bool, action, description| {
+            let keys = if enabled {
+                keymap.label(&[action])
+            } else {
+                String::new()
+            };
+            (keys, description)
+        };
+        let columns = [
+            help_column(
+                9,
+                [
+                    item(&[PagerAction::Up], "up"),
+                    item(&[PagerAction::Down], "down"),
+                    item(&[PagerAction::PageUp], "page up"),
+                    item(&[PagerAction::PageDown], "page down"),
+                    item(&[PagerAction::HalfPageUp], "½ page up"),
+                    item(&[PagerAction::HalfPageDown], "½ page down"),
+                ],
+            ),
+            help_column(
+                9,
+                [
+                    item(&[PagerAction::Top], "go to top"),
+                    item(
+                        &[PagerAction::LineOrBottom, PagerAction::Bottom],
+                        "go to bottom",
+                    ),
+                    item(&[PagerAction::SearchForward], "search ↓"),
+                    item(&[PagerAction::SearchBackward], "search ↑"),
+                    item_if(line_navigation_enabled, PagerAction::ToggleToc, "contents"),
+                    item_if(
+                        line_navigation_enabled,
+                        PagerAction::SourceLine,
+                        "source line",
+                    ),
+                    item_if(
+                        line_number_toggle_enabled,
+                        PagerAction::LineNumbers,
+                        "line numbers",
+                    ),
+                ],
+            ),
+            help_column(
+                8,
+                [
+                    item(&[PagerAction::Copy], "copy contents"),
+                    item_if(editor_enabled, PagerAction::Edit, "edit document"),
+                    item_if(reload_enabled, PagerAction::Reload, "reload document"),
+                    item(&[PagerAction::ToggleHelp], "toggle help"),
+                    ("esc".to_owned(), "close help"),
+                    item(&[PagerAction::Quit], "quit"),
+                ],
+            ),
+        ];
+        let column_width = columns
+            .iter()
+            .flatten()
+            .map(|item| item.width() + HELP_GAP)
+            .fold(MIN_HELP_COLUMN_WIDTH, usize::max);
+        Self {
+            columns,
+            column_width,
         }
     }
-    row.render(style)
+
+    pub(super) fn render(
+        &self,
+        width: usize,
+        theme: &crate::theme::PagerTheme,
+    ) -> Result<Vec<PromptLine>, PromptError> {
+        let style = help_style(theme);
+        let mut lines = vec![blank_line(style)];
+        match width / self.column_width {
+            count @ 0..3 => {
+                let items = self.columns.iter().flatten().collect::<Vec<_>>();
+                for items in items.chunks(count.max(1)) {
+                    lines.push(self.row(items.iter().map(|item| item.as_str()), style)?);
+                }
+            }
+            _ => {
+                let row_count = self.columns.iter().map(Vec::len).max().unwrap_or(0);
+                for index in 0..row_count {
+                    let items = self
+                        .columns
+                        .iter()
+                        .map(|column| column.get(index).map_or("", String::as_str));
+                    lines.push(self.row(items, style)?);
+                }
+            }
+        }
+        lines.push(blank_line(style));
+        Ok(lines)
+    }
+
+    fn row<'a>(
+        &self,
+        items: impl IntoIterator<Item = &'a str>,
+        style: PromptStyle,
+    ) -> Result<PromptLine, PromptError> {
+        let mut row = HelpRow::new();
+        for item in items {
+            let padding = " ".repeat(self.column_width - item.width());
+            row.push(&format!("{item}{padding}"));
+        }
+        row.render(style)
+    }
+}
+
+fn help_column(
+    min_key_width: usize,
+    items: impl IntoIterator<Item = (String, &'static str)>,
+) -> Vec<String> {
+    let mut items = items
+        .into_iter()
+        .filter(|(keys, _)| !keys.is_empty())
+        .collect::<Vec<_>>();
+    items.sort_by_key(|(keys, _)| Reverse(keys.width()));
+    let key_width = items
+        .first()
+        .map_or(0, |(keys, _)| keys.width() + HELP_GAP)
+        .max(min_key_width);
+    items
+        .into_iter()
+        .map(|(keys, description)| {
+            let padding = " ".repeat(key_width - keys.width());
+            format!("{keys}{padding}{description}")
+        })
+        .collect()
+}
+
+fn blank_line(style: PromptStyle) -> PromptLine {
+    PromptLine::new().fill_style(style)
 }
 
 #[cfg(test)]

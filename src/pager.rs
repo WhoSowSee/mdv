@@ -1,8 +1,9 @@
 use crate::editor::EditorCommand;
+use crate::keymap::{Keymap, PagerAction};
 use anyhow::{Context, Result, anyhow};
 use minus::hooks::Hook;
 use minus::input::{HashedEventRegister, InputClassifier, InputEvent};
-use minus::{LineNavigation, LineNumbers, Pager, PagerState, PromptLine};
+use minus::{LineNavigation, LineNumbers, Pager, PagerState};
 use notify::{EventKind, RecursiveMode, Watcher};
 use std::collections::hash_map::RandomState;
 use std::path::{Path, PathBuf};
@@ -30,8 +31,8 @@ pub(super) use document::{PagerDocument, PagerScreen, RefreshCallback};
 pub(crate) use rendering::{RenderedOutput, render_terminal_document};
 
 use document::{PagerContent, PagerDisplay, PagerLineNumberMode, PagerLineNumberViews};
-use footer::PagerFooter;
-use help::{PagerCapabilities, build_help_panel};
+use footer::{FooterKeys, PagerFooter};
+use help::{HelpPanel, PagerCapabilities};
 use input::PagerInputClassifier;
 use operations::{
     apply_refreshed_document, copy_document_contents, cycle_line_number_mode, replace_document,
@@ -46,10 +47,11 @@ pub(super) fn page(
     file: Option<PathBuf>,
     refresh: Option<RefreshCallback>,
     screen: PagerScreen,
+    keymap: Keymap<PagerAction>,
     backend: &PagerBackend,
 ) -> Result<()> {
     match backend {
-        PagerBackend::Builtin => page::page(document, file, refresh, screen),
+        PagerBackend::Builtin => page::page(document, file, refresh, screen, keymap),
         PagerBackend::External(command) => {
             let output = document.into_output()?;
             command.page(&output)
@@ -58,9 +60,7 @@ pub(super) fn page(
 }
 
 #[cfg(test)]
-use input::{
-    HelpInputAction, help_input_action, is_copy_event, is_editor_key, is_help_key, is_reload_key,
-};
+use input::{HelpInputAction, help_input_action, is_right_click, native_event, pager_action};
 #[cfg(test)]
 use watcher::{comparable_path, event_targets_file};
 
