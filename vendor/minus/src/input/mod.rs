@@ -95,10 +95,16 @@ pub enum InputEvent {
     CancelSearch,
     /// Moves to the next match.
     #[cfg(feature = "search")]
-    #[deprecated = "Use [InputEvent::MoveToNextMatch(1)](InputEvent::MoveToNextMatch) for the same effect."]
+    #[deprecated(
+        since = "5.5.0",
+        note = "Use [InputEvent::MoveToNextMatch(1)](InputEvent::MoveToNextMatch) for the same effect."
+    )]
     NextMatch,
     /// Moves to the previous match.
-    #[deprecated = "Use [InputEvent::MoveToPrevMatch(1)](InputEvent::MoveToPrevMatch) for the same effect."]
+    #[deprecated(
+        since = "5.5.0",
+        note = "Use [InputEvent::MoveToPrevMatch(1)](InputEvent::MoveToPrevMatch) for the same effect."
+    )]
     #[cfg(feature = "search")]
     PrevMatch,
     /// Move to the next nth match in the given direction
