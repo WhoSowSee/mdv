@@ -1,4 +1,5 @@
 use crossterm::event::{KeyCode, KeyEvent, KeyModifiers};
+use std::str::FromStr;
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub(crate) struct KeyChord {
@@ -103,6 +104,77 @@ impl From<KeyEvent> for KeyChord {
         }
         chord
     }
+}
+
+impl FromStr for KeyChord {
+    type Err = String;
+
+    fn from_str(text: &str) -> Result<Self, Self::Err> {
+        let mut modifiers = KeyModifiers::NONE;
+        let mut key = text;
+        while let Some((prefix, rest)) = key.split_once('+')
+            && !prefix.is_empty()
+            && !rest.is_empty()
+        {
+            let modifier = match prefix.to_ascii_lowercase().as_str() {
+                "ctrl" => KeyModifiers::CONTROL,
+                "alt" => KeyModifiers::ALT,
+                "shift" => KeyModifiers::SHIFT,
+                _ => return Err(format!("unknown modifier '{prefix}' in '{text}'")),
+            };
+            if modifiers.contains(modifier) {
+                return Err(format!("repeated modifier '{prefix}' in '{text}'"));
+            }
+            modifiers.insert(modifier);
+            key = rest;
+        }
+        let code = parse_code(key).ok_or_else(|| format!("unknown key '{text}'"))?;
+        if let KeyCode::Char(character) = code
+            && modifiers == KeyModifiers::SHIFT
+            && character != ' '
+            && !character.is_alphabetic()
+        {
+            return Err(format!(
+                "use the character typed with Shift instead of '{text}'"
+            ));
+        }
+        Ok(Self::from(KeyEvent::new(code, modifiers)))
+    }
+}
+
+fn parse_code(key: &str) -> Option<KeyCode> {
+    let mut characters = key.chars();
+    if let (Some(character), None) = (characters.next(), characters.next()) {
+        return match character {
+            '↑' => Some(KeyCode::Up),
+            '↓' => Some(KeyCode::Down),
+            '←' => Some(KeyCode::Left),
+            '→' => Some(KeyCode::Right),
+            character => (!character.is_control()).then_some(KeyCode::Char(character)),
+        };
+    }
+    let key = key.to_ascii_lowercase();
+    Some(match key.as_str() {
+        "enter" => KeyCode::Enter,
+        "esc" => KeyCode::Esc,
+        "tab" => KeyCode::Tab,
+        "space" => KeyCode::Char(' '),
+        "backspace" => KeyCode::Backspace,
+        "insert" => KeyCode::Insert,
+        "delete" => KeyCode::Delete,
+        "up" => KeyCode::Up,
+        "down" => KeyCode::Down,
+        "left" => KeyCode::Left,
+        "right" => KeyCode::Right,
+        "home" => KeyCode::Home,
+        "end" => KeyCode::End,
+        "pageup" | "pgup" => KeyCode::PageUp,
+        "pagedown" | "pgdn" => KeyCode::PageDown,
+        _ => {
+            let number = key.strip_prefix('f')?.parse().ok()?;
+            (1..=12).contains(&number).then_some(KeyCode::F(number))?
+        }
+    })
 }
 
 pub(super) fn pair_label(first: KeyChord, second: KeyChord, style: KeyLabelStyle) -> String {

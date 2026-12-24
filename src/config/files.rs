@@ -67,8 +67,26 @@ impl Config {
             break;
         }
 
+        if let Some(config_dir) = &config.config_dir {
+            config.keybindings = Self::load_keybindings(config_dir)?;
+        }
+
         Ok(config)
     }
+
+    fn load_keybindings(config_dir: &Path) -> Result<Keybindings> {
+        use anyhow::Context;
+
+        for path in KEYBINDINGS_FILE_NAMES.map(|name| config_dir.join(name)) {
+            if path.try_exists().with_context(|| {
+                format!("Failed to inspect key bindings file: {}", path.display())
+            })? {
+                return load_yaml(&path, "key bindings");
+            }
+        }
+        Ok(Keybindings::default())
+    }
+
     fn get_config_paths(cli: &Cli, matches: &ArgMatches) -> Result<Vec<PathBuf>> {
         let mut paths = Vec::new();
         let mut has_explicit = false;
@@ -100,16 +118,20 @@ impl Config {
     }
 
     pub(super) fn load_from_file(path: &Path) -> Result<Self> {
-        use anyhow::Context;
-
-        let content = std::fs::read_to_string(path)
-            .with_context(|| format!("Failed to read config file: {}", path.display()))?;
-
-        serde_yaml::from_str::<Self>(&content).map_err(|error| {
-            anyhow::Error::from(MdvError::ConfigParseError(format!(
-                "Failed to parse YAML config file {}: {error}",
-                path.display()
-            )))
-        })
+        load_yaml(path, "config")
     }
+}
+
+fn load_yaml<T: serde::de::DeserializeOwned>(path: &Path, kind: &str) -> Result<T> {
+    use anyhow::Context;
+
+    let content = std::fs::read_to_string(path)
+        .with_context(|| format!("Failed to read {kind} file: {}", path.display()))?;
+
+    serde_yaml::from_str(&content).map_err(|error| {
+        anyhow::Error::from(MdvError::ConfigParseError(format!(
+            "Failed to parse YAML {kind} file {}: {error}",
+            path.display()
+        )))
+    })
 }

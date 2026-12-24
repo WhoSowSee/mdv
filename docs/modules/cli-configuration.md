@@ -46,7 +46,7 @@ Other settings use top-level replacement. A setting omitted from a preset retain
 2. `MDV_CONFIG_PATH` → the same two names;
 3. the default configuration directory, only when neither a CLI nor environment path was supplied.
 
-CLI candidates precede environment candidates when both are present. The first existing file is selected; read, YAML, and setting errors stop startup without trying another file or substituting defaults. Absent candidates allow discovery to continue. `--no-config` skips file loading but retains the derived `config_dir`, allowing user presets to be discovered there.
+CLI candidates precede environment candidates when both are present. The first existing file is selected; read, YAML, and setting errors stop startup without trying another file or substituting defaults. Absent candidates allow discovery to continue. `--no-config` skips file loading, including key bindings, but retains the derived `config_dir`, allowing user presets to be discovered there.
 
 ## Color policy
 
@@ -165,6 +165,26 @@ inherit unspecified properties from defaults, the theme, or a lower-priority lay
 For the four custom-entry settings, YAML `null` removes an individual property or entry override, restoring the corresponding theme or built-in value. Root `null` or `{}` clears the entire setting. CLI uses `note:color=null`, `note:null`, or `--custom-callout null` for the corresponding operations. Checkboxes and list levels support named `icon`/`color` properties alongside their legacy positional forms. Use `aliases: []` in YAML or `aliases=[]` in CLI to remove inherited code-block aliases.
 
 An empty override mapping clears that setting when it appears in a higher-priority preset. See [docs/examples/config.yaml](../examples/config.yaml) for canonical examples.
+
+## Key bindings
+
+Key bindings live in `keybindings.yaml`, or `keybindings.yml` when the former is absent, under
+the same `config_dir` as presets and themes. The file does not require `config.yaml`. A missing
+file keeps the defaults; read and parse errors stop startup.
+
+[src/keymap/config.rs](../../src/keymap/config.rs) resolves the bindings during deserialization.
+The `pager` and `browser` sections map action names to a key or a list of keys. A list replaces
+every default key of its action, `[]` disables the action, and null keeps the defaults.
+
+Assigned keys are removed from the defaults of other actions; if an action loses all its
+shown keys, its first hidden key becomes visible. Unknown sections, actions, and keys,
+reserved keys, and one key assigned to two actions are errors that name the setting.
+
+`Config.keybindings` is a runtime field: `config.yaml`, presets, and CLI options do not set it,
+and preset application copies it unchanged.
+
+The template in [docs/examples/keybindings.yaml](../examples/keybindings.yaml) matches
+`assets/config/keybindings.yaml`, and its commented defaults are checked against the binding tables.
 
 ## YAML compatibility
 

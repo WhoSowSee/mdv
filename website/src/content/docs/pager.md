@@ -42,6 +42,7 @@ mdv --pager=builtin README.md
 | `q` | Exit the pager. |
 
 The help panel shows the available controls for the current view.
+[Key bindings](../configuration/#customize-keys) can be changed in `keybindings.yaml`.
 
 Type a number before a movement key to set the distance for that command.
 For example, `10j` scrolls down ten rows and `5k` scrolls up five.

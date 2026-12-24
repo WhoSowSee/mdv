@@ -186,3 +186,29 @@ fn narrow_footer_never_exceeds_terminal_width() {
         assert_eq!(footer.render_plain(columns).width(), columns);
     }
 }
+
+#[test]
+fn footer_omits_disabled_help_and_outline_keys() {
+    let footer_keys = |keybindings| {
+        let keybindings = serde_yaml::from_str::<crate::keymap::Keybindings>(keybindings).unwrap();
+        FooterKeys::new(&keybindings.pager)
+    };
+    let remapped = footer_keys("pager: {toggle_help: [f1, ctrl+g]}");
+    let disabled =
+        footer_keys("pager: {toggle_help: [], toc_next_entry: [], toc_previous_entry: []}");
+
+    for transparent in [false, true] {
+        let theme = theme(transparent);
+        let footer = build_footer("AGENTS.md", progress(22), &remapped, &theme).unwrap();
+        assert!(footer.render_plain(80).ends_with(" f1 Help "));
+
+        for footer in [
+            build_footer("AGENTS.md", progress(22), &disabled, &theme).unwrap(),
+            build_toc_footer("AGENTS.md", progress(22), &disabled, &theme, 80).unwrap(),
+        ] {
+            let text = footer.render_plain(80);
+            assert!(text.ends_with("  22% "), "{text:?}");
+            assert!(!text.contains("keys") && !text.contains("move"), "{text:?}");
+        }
+    }
+}

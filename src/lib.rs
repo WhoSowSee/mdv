@@ -151,7 +151,7 @@ pub fn run(mut cli: Cli, matches: &ArgMatches) -> Result<()> {
             pager_file,
             refresh,
             pager::PagerScreen::Alternate,
-            keymap::Keymap::default(),
+            config.keybindings.pager.clone(),
             &pager_backend,
         )?;
     } else {
@@ -181,7 +181,7 @@ fn show_help(
             None,
             None,
             pager::PagerScreen::Alternate,
-            keymap::Keymap::default(),
+            config.keybindings.pager.clone(),
             pager_backend,
         )
     } else {

@@ -394,7 +394,7 @@ mdv --preset-info example.md --preset pretty
 
 <p class="cli-syntax"><code>-n, --no-config</code></p>
 
-Skips loading `config.yaml` and `config.yml`. Presets remain available.
+Skips loading `config.yaml`, `config.yml` and [key bindings](../configuration/#customize-keys). Presets remain available.
 
 <strong class="cli-default-label">Default</strong> <strong class="cli-default-value">Config loading on</strong><br> Loads the first configuration file found.
 

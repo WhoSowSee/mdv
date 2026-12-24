@@ -1,10 +1,12 @@
 mod browser;
+mod config;
 mod key;
 mod pager;
 #[cfg(test)]
 mod tests;
 
 pub(crate) use browser::BrowserAction;
+pub(crate) use config::Keybindings;
 pub(crate) use key::{KeyChord, KeyLabelStyle};
 pub(crate) use pager::PagerAction;
 
@@ -17,6 +19,7 @@ pub(crate) trait KeyAction: Copy + Eq + 'static {
 }
 
 pub(crate) struct DefaultBinding<A: 'static> {
+    name: &'static str,
     action: A,
     shown: &'static [KeyChord],
     hidden: &'static [KeyChord],

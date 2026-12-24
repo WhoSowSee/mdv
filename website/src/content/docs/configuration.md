@@ -44,7 +44,7 @@ The first existing file is loaded.
 
 - Invalid YAML or settings stop startup instead of trying a later file.
 - `--init-config` creates a new file and refuses to overwrite an existing one.
-- `--no-config` skips the main file but keeps the selected directory available for themes and presets.
+- `--no-config` skips the main file and key bindings but keeps the selected directory available for themes and presets.
 
 ```sh
 mdv --init-config ./mdv-config
@@ -84,3 +84,28 @@ inline_style:
 - Environment values are validated before CLI overrides.
 - Unknown structured properties, duplicates and malformed values are errors.
 - [All keys and defaults](../configuration-reference/), [color inheritance](../theme-reference/) and [environment variables](../environment/) are documented on the site.
+
+## Customize keys
+
+`keybindings.yaml` (or `keybindings.yml`) changes keys of the built-in pager and the document browser. Place it in the [configuration directory](#configuration-paths), next to `config.yaml`:
+
+```yaml
+# keybindings.yaml
+pager:
+  scroll_right: [l, right]
+  line_numbers: ctrl+n
+browser:
+  open: [enter, o]
+  toggle_ignored: []
+```
+
+The file works without `config.yaml`.
+
+- A key or a list of keys replaces all default keys of the action. `[]` disables the action, and `null` keeps its defaults.
+- An assigned key is removed from the defaults of other actions. Assigning one key to two actions is an error, as are unknown actions and keys.
+- Write modifiers as `ctrl+`, `alt+` and `shift+`. Letters are case-sensitive: `G` is Shift+G. Quote characters that are special in YAML, such as `"?"` and `":"`.
+- Help shows the first key and, when both are short, the second one. The remaining keys still work.
+- `Esc` is reserved in both interfaces, digits in the pager, and `Ctrl+C` in the browser. Text entry in search and filter prompts is not configurable.
+- `config.yaml` and presets cannot change keys, and external pagers use their own.
+
+Some terminals cannot distinguish certain combinations, for example `Ctrl+I` and `Tab`. With a non-Latin keyboard layout, a shortcut can arrive as the letter of that layout; list both keys, for example `[ctrl+n, ctrl+т]`. The [key bindings template](../configuration-reference/#key-bindings-template) lists all actions and their default keys.

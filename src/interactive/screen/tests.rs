@@ -343,6 +343,10 @@ fn mini_help_reflects_the_ignored_file_mode() {
 
 #[test]
 fn help_rows_never_exceed_the_terminal_width() {
+    let keybindings = serde_yaml::from_str::<crate::keymap::Keybindings>(
+        "browser: {down: ctrl+alt+shift+f12, first: ctrl+alt+shift+f11}",
+    )
+    .unwrap();
     let style = OutputStyle::Enabled;
     let mut browser = BrowserState::for_test(vec![DocumentEntry::for_test("README.md")], 24);
     let assert_fits = |browser: &BrowserState| {
@@ -352,7 +356,7 @@ fn help_rows_never_exceed_the_terminal_width() {
             draw_browser_help(
                 &mut frame,
                 browser,
-                &Keymap::default(),
+                &keybindings.browser,
                 help_y,
                 usize::from(width),
                 style,
@@ -376,6 +380,23 @@ fn help_rows_never_exceed_the_terminal_width() {
     assert_fits(&browser);
     browser.toggle_help();
     assert_fits(&browser);
+}
+
+#[test]
+fn browser_help_reflects_configured_keys() {
+    let browser = BrowserState::for_test(Vec::new(), 24);
+    let keybindings = serde_yaml::from_str::<crate::keymap::Keybindings>(
+        "browser: {down: ctrl+n, up: ctrl+p, refresh: f5, toggle_ignored: [], quit: [q, ctrl+q]}",
+    )
+    .unwrap();
+
+    assert_eq!(
+        browser_mini_help(&browser, &keybindings.browser, 120, OutputStyle::Disabled),
+        "   h/l ←/→ page • / find • f5 refresh • e edit • q/ctrl+q quit • ? more"
+    );
+    let help = browser_full_help(&browser, &keybindings.browser, OutputStyle::Disabled).join("\n");
+    assert!(help.contains("ctrl+n/ctrl+p  choose"), "{help}");
+    assert!(!help.contains("ignored"), "{help}");
 }
 
 #[test]

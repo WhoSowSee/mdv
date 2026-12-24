@@ -112,6 +112,7 @@ impl PresetFile {
         let preset_inline_style =
             std::mem::replace(&mut merged.inline_style, inherited_inline_style);
         merged.inline_style.merge(&preset_inline_style);
+        merged.keybindings = config.keybindings.clone();
         merged.config_file = config.config_file.clone();
         merged.config_dir = config.config_dir.clone();
         *config = merged;

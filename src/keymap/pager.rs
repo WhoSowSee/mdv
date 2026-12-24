@@ -91,71 +91,85 @@ impl PagerAction {
 impl KeyAction for PagerAction {
     const DEFAULTS: &'static [DefaultBinding<Self>] = &[
         DefaultBinding {
+            name: "quit",
             action: PagerAction::Quit,
             shown: &[KeyChord::char('q')],
             hidden: &[],
         },
         DefaultBinding {
+            name: "up",
             action: PagerAction::Up,
             shown: &[KeyChord::char('k'), KeyChord::key(KeyCode::Up)],
             hidden: &[],
         },
         DefaultBinding {
+            name: "down",
             action: PagerAction::Down,
             shown: &[KeyChord::char('j'), KeyChord::key(KeyCode::Down)],
             hidden: &[KeyChord::char(' ')],
         },
         DefaultBinding {
+            name: "advance",
             action: PagerAction::Advance,
             shown: &[KeyChord::key(KeyCode::Enter)],
             hidden: &[],
         },
         DefaultBinding {
+            name: "page_up",
             action: PagerAction::PageUp,
             shown: &[KeyChord::char('b'), KeyChord::key(KeyCode::PageUp)],
             hidden: &[],
         },
         DefaultBinding {
+            name: "page_down",
             action: PagerAction::PageDown,
             shown: &[KeyChord::char('f'), KeyChord::key(KeyCode::PageDown)],
             hidden: &[],
         },
         DefaultBinding {
+            name: "half_page_up",
             action: PagerAction::HalfPageUp,
             shown: &[KeyChord::char('u')],
             hidden: &[KeyChord::ctrl('u')],
         },
         DefaultBinding {
+            name: "half_page_down",
             action: PagerAction::HalfPageDown,
             shown: &[KeyChord::char('d')],
             hidden: &[KeyChord::ctrl('d')],
         },
         DefaultBinding {
+            name: "top",
             action: PagerAction::Top,
             shown: &[KeyChord::char('g'), KeyChord::key(KeyCode::Home)],
             hidden: &[],
         },
         DefaultBinding {
+            name: "line_or_bottom",
             action: PagerAction::LineOrBottom,
             shown: &[KeyChord::char('G')],
             hidden: &[],
         },
         DefaultBinding {
+            name: "bottom",
             action: PagerAction::Bottom,
             shown: &[KeyChord::key(KeyCode::End)],
             hidden: &[],
         },
         DefaultBinding {
+            name: "scroll_left",
             action: PagerAction::ScrollLeft,
             shown: &[KeyChord::char('h'), KeyChord::key(KeyCode::Left)],
             hidden: &[],
         },
         DefaultBinding {
+            name: "scroll_right",
             action: PagerAction::ScrollRight,
             shown: &[KeyChord::key(KeyCode::Right)],
             hidden: &[],
         },
         DefaultBinding {
+            name: "toggle_wrapping",
             action: PagerAction::ToggleWrapping,
             shown: &[KeyChord::ctrl('h')],
             hidden: &[KeyChord::new(
@@ -164,11 +178,13 @@ impl KeyAction for PagerAction {
             )],
         },
         DefaultBinding {
+            name: "search_forward",
             action: PagerAction::SearchForward,
             shown: &[KeyChord::char('/')],
             hidden: &[KeyChord::ctrl('f'), KeyChord::ctrl('а')],
         },
         DefaultBinding {
+            name: "search_backward",
             action: PagerAction::SearchBackward,
             shown: &[KeyChord::ctrl('r')],
             hidden: &[
@@ -177,36 +193,43 @@ impl KeyAction for PagerAction {
             ],
         },
         DefaultBinding {
+            name: "next_match",
             action: PagerAction::NextMatch,
             shown: &[KeyChord::char('n')],
             hidden: &[],
         },
         DefaultBinding {
+            name: "previous_match",
             action: PagerAction::PreviousMatch,
             shown: &[KeyChord::char('N'), KeyChord::char('p')],
             hidden: &[],
         },
         DefaultBinding {
+            name: "source_line",
             action: PagerAction::SourceLine,
             shown: &[KeyChord::char(':')],
             hidden: &[],
         },
         DefaultBinding {
+            name: "line_numbers",
             action: PagerAction::LineNumbers,
             shown: &[KeyChord::char('l')],
             hidden: &[],
         },
         DefaultBinding {
+            name: "copy",
             action: PagerAction::Copy,
             shown: &[KeyChord::char('c')],
             hidden: &[KeyChord::ctrl('c')],
         },
         DefaultBinding {
+            name: "select_all",
             action: PagerAction::SelectAll,
             shown: &[KeyChord::ctrl('a')],
             hidden: &[],
         },
         DefaultBinding {
+            name: "edit",
             action: PagerAction::Edit,
             shown: &[KeyChord::char('e')],
             hidden: &[
@@ -216,21 +239,25 @@ impl KeyAction for PagerAction {
             ],
         },
         DefaultBinding {
+            name: "reload",
             action: PagerAction::Reload,
             shown: &[KeyChord::char('r')],
             hidden: &[],
         },
         DefaultBinding {
+            name: "toggle_help",
             action: PagerAction::ToggleHelp,
             shown: &[KeyChord::char('?')],
             hidden: &[],
         },
         DefaultBinding {
+            name: "toggle_toc",
             action: PagerAction::ToggleToc,
             shown: &[KeyChord::char('t')],
             hidden: &[],
         },
         DefaultBinding {
+            name: "toc_next_section",
             action: PagerAction::TocNextSection,
             shown: &[
                 KeyChord::new(KeyModifiers::SHIFT, KeyCode::Down),
@@ -239,6 +266,7 @@ impl KeyAction for PagerAction {
             hidden: &[],
         },
         DefaultBinding {
+            name: "toc_previous_section",
             action: PagerAction::TocPreviousSection,
             shown: &[
                 KeyChord::new(KeyModifiers::SHIFT, KeyCode::Up),
@@ -247,16 +275,19 @@ impl KeyAction for PagerAction {
             hidden: &[],
         },
         DefaultBinding {
+            name: "toc_next_entry",
             action: PagerAction::TocNextEntry,
             shown: &[KeyChord::new(KeyModifiers::ALT, KeyCode::Down)],
             hidden: &[],
         },
         DefaultBinding {
+            name: "toc_previous_entry",
             action: PagerAction::TocPreviousEntry,
             shown: &[KeyChord::new(KeyModifiers::ALT, KeyCode::Up)],
             hidden: &[],
         },
         DefaultBinding {
+            name: "toc_scroll_down",
             action: PagerAction::TocScrollDown,
             shown: &[
                 KeyChord::new(KeyModifiers::ALT.union(KeyModifiers::SHIFT), KeyCode::Down),
@@ -265,6 +296,7 @@ impl KeyAction for PagerAction {
             hidden: &[],
         },
         DefaultBinding {
+            name: "toc_scroll_up",
             action: PagerAction::TocScrollUp,
             shown: &[
                 KeyChord::new(KeyModifiers::ALT.union(KeyModifiers::SHIFT), KeyCode::Up),

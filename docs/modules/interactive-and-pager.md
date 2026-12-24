@@ -86,8 +86,9 @@ coordinates are bounded by screen dimensions.
 
 ## Input and help
 
-[src/keymap.rs](../../src/keymap.rs) holds the bindings of the pager and the browser. Each
-action lists the keys shown in help and additional hidden keys. Input handling, help panels, and footers read the
+[src/keymap.rs](../../src/keymap.rs) holds the bindings of the pager and the browser, with
+overrides from [`keybindings.yaml`](cli-configuration.md#key-bindings). Each action lists the keys
+shown in help and additional hidden keys. Input handling, help panels, and footers read the
 same tables, and actions without keys are omitted from help. Modifiers must match exactly:
 `Ctrl+Q` does not trigger `q`. Key events are normalized first, so Shift reported with an
 already shifted character and Caps Lock with Ctrl or Alt do not affect matching.
@@ -112,7 +113,8 @@ Default pager keys:
 | `Esc` | Close the active panel or mode before exiting. |
 
 Unavailable file or navigation actions are omitted from help. The panel uses three columns,
-two below 78 columns, and one below 52 columns; resizing recomputes its layout. Shortcut keys use the theme's help color and
+two below 78 columns, and one below 52 columns; long custom keys widen the columns and raise
+these limits. Resizing recomputes the layout. Shortcut keys use the theme's help color and
 descriptions use the muted help-description color.
 
 The built-in bindings count unmodified digit presses and repeats as a numeric prefix.

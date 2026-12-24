@@ -24,11 +24,13 @@ pub(crate) enum BrowserAction {
 impl KeyAction for BrowserAction {
     const DEFAULTS: &'static [DefaultBinding<Self>] = &[
         DefaultBinding {
+            name: "open",
             action: BrowserAction::Open,
             shown: &[KeyChord::key(KeyCode::Enter)],
             hidden: &[],
         },
         DefaultBinding {
+            name: "edit",
             action: BrowserAction::Edit,
             shown: &[KeyChord::char('e')],
             hidden: &[
@@ -38,41 +40,49 @@ impl KeyAction for BrowserAction {
             ],
         },
         DefaultBinding {
+            name: "refresh",
             action: BrowserAction::Refresh,
             shown: &[KeyChord::char('r')],
             hidden: &[],
         },
         DefaultBinding {
+            name: "toggle_ignored",
             action: BrowserAction::ToggleIgnored,
             shown: &[KeyChord::char('.')],
             hidden: &[],
         },
         DefaultBinding {
+            name: "filter",
             action: BrowserAction::Filter,
             shown: &[KeyChord::char('/')],
             hidden: &[KeyChord::ctrl('f')],
         },
         DefaultBinding {
+            name: "up",
             action: BrowserAction::Up,
             shown: &[KeyChord::char('k'), KeyChord::key(KeyCode::Up)],
             hidden: &[KeyChord::ctrl('k')],
         },
         DefaultBinding {
+            name: "down",
             action: BrowserAction::Down,
             shown: &[KeyChord::char('j'), KeyChord::key(KeyCode::Down)],
             hidden: &[KeyChord::ctrl('j')],
         },
         DefaultBinding {
+            name: "first",
             action: BrowserAction::First,
             shown: &[KeyChord::char('g'), KeyChord::key(KeyCode::Home)],
             hidden: &[],
         },
         DefaultBinding {
+            name: "last",
             action: BrowserAction::Last,
             shown: &[KeyChord::char('G'), KeyChord::key(KeyCode::End)],
             hidden: &[],
         },
         DefaultBinding {
+            name: "page_back",
             action: BrowserAction::PageBack,
             shown: &[KeyChord::char('h'), KeyChord::key(KeyCode::Left)],
             hidden: &[
@@ -83,6 +93,7 @@ impl KeyAction for BrowserAction {
             ],
         },
         DefaultBinding {
+            name: "page_forward",
             action: BrowserAction::PageForward,
             shown: &[KeyChord::char('l'), KeyChord::key(KeyCode::Right)],
             hidden: &[
@@ -93,6 +104,7 @@ impl KeyAction for BrowserAction {
             ],
         },
         DefaultBinding {
+            name: "next_section",
             action: BrowserAction::NextSection,
             shown: &[KeyChord::key(KeyCode::Tab)],
             hidden: &[
@@ -102,21 +114,25 @@ impl KeyAction for BrowserAction {
             ],
         },
         DefaultBinding {
+            name: "show_errors",
             action: BrowserAction::ShowErrors,
             shown: &[KeyChord::char('!')],
             hidden: &[],
         },
         DefaultBinding {
+            name: "toggle_help",
             action: BrowserAction::ToggleHelp,
             shown: &[KeyChord::char('?')],
             hidden: &[],
         },
         DefaultBinding {
+            name: "quit",
             action: BrowserAction::Quit,
             shown: &[KeyChord::char('q')],
             hidden: &[],
         },
         DefaultBinding {
+            name: "suspend",
             action: BrowserAction::Suspend,
             shown: &[KeyChord::ctrl('z')],
             hidden: &[],

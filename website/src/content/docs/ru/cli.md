@@ -394,7 +394,7 @@ mdv --preset-info example.md --preset pretty
 
 <p class="cli-syntax"><code>-n, --no-config</code></p>
 
-Пропускает загрузку `config.yaml` и `config.yml`. Пресеты остаются доступны.
+Пропускает загрузку `config.yaml`, `config.yml` и [клавиш](../configuration/#настройка-клавиш). Пресеты остаются доступны.
 
 <strong class="cli-default-label">По умолчанию</strong> <strong class="cli-default-value">Загрузка включена</strong><br> Загружается первый найденный файл конфигурации.
 

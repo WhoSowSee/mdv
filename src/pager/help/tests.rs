@@ -261,3 +261,70 @@ fn assert_foreground(rendered: &str, text: &str, expected: &str) {
     }
     assert_eq!(foreground, Some(expected), "wrong color for {text}");
 }
+
+fn panel_text(keybindings: &str, width: usize) -> String {
+    let keybindings = serde_yaml::from_str::<crate::keymap::Keybindings>(keybindings).unwrap();
+    HelpPanel::new(
+        PagerCapabilities {
+            editor_enabled: true,
+            reload_enabled: true,
+            line_navigation_enabled: true,
+            line_number_toggle_enabled: true,
+        },
+        &keybindings.pager,
+    )
+    .render(width, &theme(false))
+    .unwrap()
+    .iter()
+    .map(|line| line.render_plain(width))
+    .collect::<Vec<_>>()
+    .join("\n")
+}
+
+#[test]
+fn help_panel_reflects_configured_keys() {
+    let text = panel_text(
+        "pager: {page_down: [f, pagedown, ctrl+v], line_numbers: ctrl+n, reload: []}",
+        80,
+    );
+
+    assert!(text.contains("f/pgdn   page down"), "{text}");
+    assert!(text.contains("ctrl+n   line numbers"), "{text}");
+    assert!(!text.contains("ctrl+v"), "{text}");
+    assert!(!text.contains("reload document"), "{text}");
+}
+
+#[test]
+fn long_keys_widen_help_columns_without_hiding_descriptions() {
+    let keybindings = "pager: {page_down: ctrl+alt+shift+f12, copy: ctrl+alt+shift+f11}";
+    for width in [40, 80, 160] {
+        let text = panel_text(keybindings, width);
+        for item in [
+            "ctrl+alt+shift+f12  page down",
+            "ctrl+alt+shift+f11  copy contents",
+        ] {
+            assert!(text.contains(item), "missing {item} at {width}:\n{text}");
+        }
+    }
+}
+
+#[test]
+fn toc_help_omits_disabled_actions() {
+    let keybindings = serde_yaml::from_str::<crate::keymap::Keybindings>(
+        "pager: {toc_next_entry: [], toc_previous_entry: [], toggle_help: f1}",
+    )
+    .unwrap();
+    for width in [30, 80] {
+        let text = build_toc_help_panel(width, &keybindings.pager, &theme(false))
+            .unwrap()
+            .iter()
+            .map(|line| line.render_plain(width))
+            .collect::<Vec<_>>()
+            .join("\n");
+        assert!(!text.contains("entries"), "{text}");
+        assert!(
+            text.contains("sections") && text.contains("f1 / Esc"),
+            "{text}"
+        );
+    }
+}
