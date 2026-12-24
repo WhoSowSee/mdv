@@ -1,7 +1,7 @@
 use super::app::App;
 use super::browser::{BrowserSection, BrowserState, FilterState};
 use crate::terminal::{AnsiStyle, HELP_DESCRIPTION_COLOR as BROWSER_HELP_LABEL, OutputStyle};
-use crate::utils::display_width;
+use crate::utils::{consume_escape_sequence, display_width, display_width_ansi};
 use anyhow::{Context, Result};
 use crossterm::cursor::{Hide, MoveTo, Show};
 use crossterm::event::{DisableBracketedPaste, EnableBracketedPaste};

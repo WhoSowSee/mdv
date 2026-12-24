@@ -331,6 +331,36 @@ fn mini_help_reflects_the_ignored_file_mode() {
 }
 
 #[test]
+fn help_rows_never_exceed_the_terminal_width() {
+    let style = OutputStyle::Enabled;
+    let mut browser = BrowserState::for_test(vec![DocumentEntry::for_test("README.md")], 24);
+    let assert_fits = |browser: &BrowserState| {
+        for width in [0, 1, 20, 60, 80] {
+            let mut frame = ScreenFrame::new(width, 24);
+            let (_, help_y) = browser_footer_rows(24, browser);
+            draw_browser_help(&mut frame, browser, help_y, usize::from(width), style);
+            for row in &frame.rows {
+                assert!(
+                    display_width_ansi(row) <= usize::from(width),
+                    "{width}: {row:?}"
+                );
+                assert!(
+                    row.is_empty() || width < 2 || row.ends_with("\x1b[0m"),
+                    "{row:?}"
+                );
+            }
+        }
+    };
+
+    browser.toggle_help();
+    assert_fits(&browser);
+    browser.begin_filter();
+    assert_fits(&browser);
+    browser.toggle_help();
+    assert_fits(&browser);
+}
+
+#[test]
 fn mini_help_reserves_a_bottom_row() {
     let mut browser = BrowserState::for_test(vec![DocumentEntry::for_test("README.md")], 24);
     assert_eq!(browser_footer_rows(24, &browser), (20, 22));

@@ -55,7 +55,7 @@ pub fn wrap_text_with_mode(text: &str, width: usize, mode: WrapMode) -> String {
     wrapped_lines.join("\n")
 }
 
-fn consume_escape_sequence(chars: &mut Peekable<Chars<'_>>) -> String {
+pub(crate) fn consume_escape_sequence(chars: &mut Peekable<Chars<'_>>) -> String {
     let mut sequence = String::from('\x1b');
 
     if let Some(&next) = chars.peek() {

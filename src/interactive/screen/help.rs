@@ -218,24 +218,15 @@ pub(super) fn draw_browser_help(
     width: usize,
     output_style: OutputStyle,
 ) {
-    if browser.filter_state() != FilterState::Editing && !browser.show_full_help() {
-        frame.write_line(start_y, &browser_mini_help(browser, width, output_style));
-        return;
-    }
-
-    if browser.filter_state() == FilterState::Editing {
-        let rows = if browser.show_full_help() {
-            browser_filter_full_help(output_style)
-        } else {
-            vec![browser_filter_help(output_style)]
-        };
-        for (index, row) in rows.iter().enumerate() {
-            frame.write_line(start_y + index as u16, row);
-        }
-        return;
-    }
-
-    for (index, row) in browser_full_help(browser, output_style).iter().enumerate() {
-        frame.write_line(start_y + index as u16, row);
+    let editing = browser.filter_state() == FilterState::Editing;
+    let rows = match (editing, browser.show_full_help()) {
+        (true, true) => browser_filter_full_help(output_style),
+        (true, false) => vec![browser_filter_help(output_style)],
+        (false, true) => browser_full_help(browser, output_style),
+        (false, false) => vec![browser_mini_help(browser, width, output_style)],
+    };
+    for (index, row) in rows.iter().enumerate() {
+        let row = truncate_styled(row, width.saturating_sub(1));
+        frame.write_line(start_y + index as u16, &row);
     }
 }
