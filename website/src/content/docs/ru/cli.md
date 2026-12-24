@@ -412,7 +412,7 @@ mdv --no-config example.md
 
 <p class="cli-syntax"><code>--init-config [CONFIG_DIR]</code></p>
 
-Создаёт `config.yaml` и завершает работу. Если файл уже существует, сохраняет его и возвращает ошибку.
+Создаёт `config.yaml` и `keybindings.yaml`, затем завершает работу. Если один из них уже есть, создаёт только недостающий и сообщает об этом. Если есть оба, возвращает ошибку. Существующие файлы не перезаписываются.
 
 <strong class="cli-default-label">По умолчанию</strong> <strong class="cli-default-value">По запросу</strong><br> Обычный запуск оставляет конфигурационные файлы без изменений.
 

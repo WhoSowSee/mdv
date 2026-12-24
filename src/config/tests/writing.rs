@@ -25,7 +25,7 @@ fn default_config_template_matches_default_settings() {
 }
 
 #[test]
-fn write_default_config_uses_init_config_path() {
+fn write_default_files_uses_init_config_path() {
     let temp_dir = TempDir::new().expect("create temp dir");
     let (cli, matches) = parse_cli_from(vec![
         OsString::from("mdv"),
@@ -33,10 +33,10 @@ fn write_default_config_uses_init_config_path() {
         temp_dir.path().as_os_str().to_owned(),
     ]);
 
-    let written_path = Config::write_default_config(&cli, &matches).expect("write default config");
+    let [config, _] = Config::write_default_files(&cli, &matches).expect("write default config");
     let expected_path = temp_dir.path().join("config.yaml");
 
-    assert_eq!(written_path, expected_path);
+    assert_eq!(config.path, expected_path);
     assert!(expected_path.exists());
     assert_eq!(
         std::fs::read_to_string(&expected_path).expect("read generated config"),
@@ -45,7 +45,7 @@ fn write_default_config_uses_init_config_path() {
 }
 
 #[test]
-fn write_default_config_uses_config_file_path() {
+fn write_default_files_uses_config_file_path() {
     let temp_dir = TempDir::new().expect("create temp dir");
     let (cli, matches) = parse_cli_from(vec![
         OsString::from("mdv"),
@@ -54,31 +54,31 @@ fn write_default_config_uses_config_file_path() {
         temp_dir.path().join("nested").as_os_str().to_owned(),
     ]);
 
-    let written_path = Config::write_default_config(&cli, &matches).expect("write default config");
+    let [config, _] = Config::write_default_files(&cli, &matches).expect("write default config");
     let expected_path = temp_dir.path().join("nested").join("config.yaml");
 
-    assert_eq!(written_path, expected_path);
+    assert_eq!(config.path, expected_path);
     assert!(expected_path.exists());
 }
 
 #[test]
-fn write_default_config_uses_environment_config_path() {
+fn write_default_files_uses_environment_config_path() {
     let _env_lock = env_lock();
     let temp_dir = TempDir::new().expect("create temp dir");
     let _guard = EnvVarGuard::set_temp(CONFIG_FILE_ENV, temp_dir.path().as_os_str());
     let (cli, matches) =
         parse_cli_from(vec![OsString::from("mdv"), OsString::from("--init-config")]);
 
-    let written_path =
-        Config::write_default_config(&cli, &matches).expect("write default config from env");
+    let [config, _] =
+        Config::write_default_files(&cli, &matches).expect("write default config from env");
     let expected_path = temp_dir.path().join("config.yaml");
 
-    assert_eq!(written_path, expected_path);
+    assert_eq!(config.path, expected_path);
     assert!(expected_path.exists());
 }
 
 #[test]
-fn write_default_config_prefers_init_config_path_over_config_file_and_environment() {
+fn write_default_files_prefers_init_config_path_over_config_file_and_environment() {
     let _env_lock = env_lock();
     let temp_dir = TempDir::new().expect("create temp dir");
     let env_path = temp_dir.path().join("env");
@@ -94,32 +94,47 @@ fn write_default_config_prefers_init_config_path_over_config_file_and_environmen
         config_file_path.clone().into_os_string(),
     ]);
 
-    let written_path = Config::write_default_config(&cli, &matches).expect("write default config");
+    let [config, _] = Config::write_default_files(&cli, &matches).expect("write default config");
     let expected_path = init_path.join("config.yaml");
 
-    assert_eq!(written_path, expected_path);
+    assert_eq!(config.path, expected_path);
     assert!(expected_path.exists());
     assert!(!config_file_path.join("config.yaml").exists());
     assert!(!env_path.join("config.yaml").exists());
 }
 
 #[test]
-fn write_default_config_refuses_existing_file() {
-    let temp_dir = TempDir::new().expect("create temp dir");
-    let config_path = temp_dir.path().join("config.yaml");
-    std::fs::write(&config_path, "theme: \"monokai\"\n").expect("write config file");
+fn write_default_files_creates_only_the_missing_file() {
+    for (existing, created) in [
+        ("config.yaml", "keybindings.yaml"),
+        ("config.yml", "keybindings.yaml"),
+        ("keybindings.yaml", "config.yaml"),
+        ("keybindings.yml", "config.yaml"),
+    ] {
+        let temp_dir = TempDir::new().expect("create temp dir");
+        let (existing, created) = (
+            temp_dir.path().join(existing),
+            temp_dir.path().join(created),
+        );
+        std::fs::write(&existing, "# user file\n").expect("write existing file");
+        let (cli, matches) = parse_cli_from(vec![
+            OsString::from("mdv"),
+            OsString::from("--init-config"),
+            temp_dir.path().as_os_str().to_owned(),
+        ]);
 
-    let (cli, matches) = parse_cli_from(vec![
-        OsString::from("mdv"),
-        OsString::from("--init-config"),
-        temp_dir.path().as_os_str().to_owned(),
-    ]);
+        let files = Config::write_default_files(&cli, &matches).expect("write missing file");
 
-    let error =
-        Config::write_default_config(&cli, &matches).expect_err("existing config must fail");
-    assert!(error.to_string().contains("Config file already exists"));
-    assert_eq!(
-        std::fs::read_to_string(&config_path).expect("read existing config"),
-        "theme: \"monokai\"\n"
-    );
+        for file in &files {
+            let expected = if file.created { &created } else { &existing };
+            assert_eq!(&file.path, expected);
+        }
+        assert!(created.exists());
+        assert_eq!(std::fs::read_dir(temp_dir.path()).unwrap().count(), 2);
+        assert_eq!(std::fs::read_to_string(&existing).unwrap(), "# user file\n");
+
+        let error = Config::write_default_files(&cli, &matches).expect_err("both files exist");
+        assert!(error.to_string().contains("already exist"), "{error}");
+        assert_eq!(std::fs::read_to_string(&existing).unwrap(), "# user file\n");
+    }
 }

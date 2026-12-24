@@ -43,7 +43,7 @@ mdv checks `config.yaml` before `config.yml`. Candidates from `--config-file DIR
 The first existing file is loaded.
 
 - Invalid YAML or settings stop startup instead of trying a later file.
-- `--init-config` creates a new file and refuses to overwrite an existing one.
+- `--init-config` creates `config.yaml` and `keybindings.yaml`. If one of them exists, only the missing file is created. If both exist, the command returns an error.
 - `--no-config` skips the main file and key bindings but keeps the selected directory available for themes and presets.
 
 ```sh
@@ -99,7 +99,7 @@ browser:
   toggle_ignored: []
 ```
 
-The file works without `config.yaml`.
+The file works without `config.yaml`. If you already have a configuration, `mdv --init-config` adds only the missing `keybindings.yaml`.
 
 - A key or a list of keys replaces all default keys of the action. `[]` disables the action, and `null` keeps its defaults.
 - An assigned key is removed from the defaults of other actions. Assigning one key to two actions is an error, as are unknown actions and keys.

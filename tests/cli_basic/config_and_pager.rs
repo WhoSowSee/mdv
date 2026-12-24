@@ -42,6 +42,11 @@ fn test_init_config_creates_config_file_from_path() {
     let config = fs::read_to_string(&config_path).unwrap();
     assert!(config.contains("theme: \"terminal\""));
     assert!(config.contains("link_style: \"clickable\""));
+
+    let keybindings_path = temp_dir.path().join("keybindings.yaml");
+    assert!(stdout.contains(&keybindings_path.display().to_string()));
+    let keybindings = fs::read_to_string(&keybindings_path).unwrap();
+    assert!(keybindings.contains("pager:") && keybindings.contains("browser:"));
 }
 
 #[test]
@@ -77,24 +82,36 @@ fn test_init_config_creates_config_file_from_config_file_arg() {
 }
 
 #[test]
-fn test_init_config_refuses_to_overwrite_existing_file() {
+fn test_init_config_reports_the_missing_file_and_refuses_when_both_exist() {
     let temp_dir = TempDir::new().unwrap();
     let config_path = temp_dir.path().join("config.yaml");
+    let keybindings_path = temp_dir.path().join("keybindings.yaml");
     fs::write(&config_path, "theme: \"monokai\"\n").unwrap();
+    let init = || {
+        mdv_cmd()
+            .arg("--init-config")
+            .arg(temp_dir.path())
+            .output()
+            .unwrap()
+    };
 
-    let output = mdv_cmd()
-        .arg("--init-config")
-        .arg(temp_dir.path())
-        .output()
-        .unwrap();
+    let output = init();
+    assert!(output.status.success());
+    assert_eq!(
+        String::from_utf8(output.stdout).unwrap(),
+        format!(
+            "Created only the missing key bindings file: {}\nKept the existing config file: {}\n",
+            keybindings_path.display(),
+            config_path.display()
+        )
+    );
 
+    let output = init();
     assert!(!output.status.success());
-
     let stderr = String::from_utf8(output.stderr).unwrap();
     assert!(
-        stderr.contains("Config file already exists"),
-        "stderr:\n{}",
-        stderr
+        stderr.contains("Configuration files already exist"),
+        "stderr:\n{stderr}"
     );
     assert_eq!(
         fs::read_to_string(&config_path).unwrap(),

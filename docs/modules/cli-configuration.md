@@ -183,7 +183,9 @@ reserved keys, and one key assigned to two actions are errors that name the sett
 `Config.keybindings` is a runtime field: `config.yaml`, presets, and CLI options do not set it,
 and preset application copies it unchanged.
 
-The template in [docs/examples/keybindings.yaml](../examples/keybindings.yaml) matches
+`--init-config` creates `config.yaml` and `keybindings.yaml`. If one of them exists under either
+extension, only the missing file is created and the output names both files; if both exist, the
+command fails. The template in [docs/examples/keybindings.yaml](../examples/keybindings.yaml) matches
 `assets/config/keybindings.yaml`, and its commented defaults are checked against the binding tables.
 
 ## YAML compatibility

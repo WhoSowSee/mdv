@@ -24,7 +24,8 @@ use std::path::{Component, Path, PathBuf};
 const CONFIG_FILE_ENV: &str = "MDV_CONFIG_PATH";
 const COLOR_ENV: &str = "MDV_COLOR";
 const DEFAULT_CONFIG_TEMPLATE: &str = include_str!("../assets/config/config.yaml");
-const DEFAULT_CONFIG_FILE_NAME: &str = "config.yaml";
+const CONFIG_FILE_NAMES: [&str; 2] = ["config.yaml", "config.yml"];
+const DEFAULT_KEYBINDINGS_TEMPLATE: &str = include_str!("../assets/config/keybindings.yaml");
 const KEYBINDINGS_FILE_NAMES: [&str; 2] = ["keybindings.yaml", "keybindings.yml"];
 
 fn arg_has_user_value(matches: &ArgMatches, id: &str) -> bool {
@@ -323,6 +324,7 @@ impl Default for Config {
 mod deserialization;
 mod files;
 pub(crate) use deserialization::REMOVED_COLOR_SETTING;
+pub(crate) use files::describe_default_files;
 pub(crate) mod custom_overrides;
 mod from_cli;
 mod merge;

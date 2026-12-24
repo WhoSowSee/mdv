@@ -45,8 +45,8 @@ use terminal::OutputStyle;
 /// Main entry point for the mdv application
 pub fn run(mut cli: Cli, matches: &ArgMatches) -> Result<()> {
     if cli.init_config.is_some() {
-        let path = Config::write_default_config(&cli, matches)?;
-        output::write_stdout(&format!("Created config file: {}\n", path.display()))?;
+        let files = Config::write_default_files(&cli, matches)?;
+        output::write_stdout(&config::describe_default_files(&files))?;
         return Ok(());
     }
 

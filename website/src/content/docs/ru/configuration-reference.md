@@ -263,6 +263,7 @@ from_text: null            # Render starting from the first line that contains t
 
 ```yaml
 # Default MDV key bindings for the built-in pager and the document browser
+# Create this file with: mdv --init-config
 # Place it next to config.yaml as keybindings.yaml (or keybindings.yml).
 #
 # Uncomment an action to change it. A key or a list of keys replaces all default keys of the action.

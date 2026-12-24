@@ -1,7 +1,14 @@
 use super::*;
 
+#[derive(Debug)]
+pub(crate) struct DefaultFile {
+    label: &'static str,
+    pub(super) path: PathBuf,
+    pub(super) created: bool,
+}
+
 impl Config {
-    pub(crate) fn write_default_config(cli: &Cli, matches: &ArgMatches) -> Result<PathBuf> {
+    pub(crate) fn write_default_files(cli: &Cli, matches: &ArgMatches) -> Result<[DefaultFile; 2]> {
         let dir = if let Some(Some(ref path)) = cli.init_config {
             resolve_config_dir(path)?
         } else if let Some(ref config_file) = cli.config_file
@@ -17,26 +24,31 @@ impl Config {
                 .ok_or_else(|| anyhow::anyhow!("Unable to determine user config directory"))?
         };
 
-        let path = dir.join(DEFAULT_CONFIG_FILE_NAME);
-
-        if let Some(parent) = path
-            .parent()
-            .filter(|parent| !parent.as_os_str().is_empty())
-        {
-            std::fs::create_dir_all(parent)?;
+        std::fs::create_dir_all(&dir)?;
+        let files = [
+            write_missing_file(
+                &dir,
+                "config file",
+                CONFIG_FILE_NAMES,
+                DEFAULT_CONFIG_TEMPLATE,
+            )?,
+            write_missing_file(
+                &dir,
+                "key bindings file",
+                KEYBINDINGS_FILE_NAMES,
+                DEFAULT_KEYBINDINGS_TEMPLATE,
+            )?,
+        ];
+        if files.iter().all(|file| !file.created) {
+            anyhow::bail!(
+                "Configuration files already exist: {}, {}",
+                files[0].path.display(),
+                files[1].path.display()
+            );
         }
-
-        let mut file = match OpenOptions::new().write(true).create_new(true).open(&path) {
-            Ok(file) => file,
-            Err(error) if error.kind() == std::io::ErrorKind::AlreadyExists => {
-                anyhow::bail!("Config file already exists: {}", path.display());
-            }
-            Err(error) => return Err(error.into()),
-        };
-        file.write_all(DEFAULT_CONFIG_TEMPLATE.as_bytes())?;
-
-        Ok(path)
+        Ok(files)
     }
+
     pub(super) fn load_config_files(cli: &Cli, matches: &ArgMatches) -> Result<Self> {
         use anyhow::Context;
         let mut config = Self::default();
@@ -95,8 +107,7 @@ impl Config {
             && arg_has_user_value(matches, "config_file")
         {
             let dir = resolve_config_dir(config_file)?;
-            paths.push(dir.join("config.yaml"));
-            paths.push(dir.join("config.yml"));
+            paths.extend(CONFIG_FILE_NAMES.map(|name| dir.join(name)));
             has_explicit = true;
         }
 
@@ -104,14 +115,12 @@ impl Config {
             && !env_path.is_empty()
         {
             let dir = resolve_config_dir(Path::new(&env_path))?;
-            paths.push(dir.join("config.yaml"));
-            paths.push(dir.join("config.yml"));
+            paths.extend(CONFIG_FILE_NAMES.map(|name| dir.join(name)));
             has_explicit = true;
         }
 
         if !has_explicit && let Some(mdv_dir) = default_config_dir() {
-            paths.push(mdv_dir.join("config.yaml"));
-            paths.push(mdv_dir.join("config.yml"));
+            paths.extend(CONFIG_FILE_NAMES.map(|name| mdv_dir.join(name)));
         }
 
         Ok(paths)
@@ -120,6 +129,51 @@ impl Config {
     pub(super) fn load_from_file(path: &Path) -> Result<Self> {
         load_yaml(path, "config")
     }
+}
+
+fn write_missing_file(
+    dir: &Path,
+    label: &'static str,
+    names: [&str; 2],
+    template: &str,
+) -> Result<DefaultFile> {
+    let paths = names.map(|name| dir.join(name));
+    for path in &paths {
+        if path.try_exists()? {
+            return Ok(DefaultFile {
+                label,
+                path: path.clone(),
+                created: false,
+            });
+        }
+    }
+    let [path, _] = paths;
+    let mut file = OpenOptions::new()
+        .write(true)
+        .create_new(true)
+        .open(&path)?;
+    file.write_all(template.as_bytes())?;
+    Ok(DefaultFile {
+        label,
+        path,
+        created: true,
+    })
+}
+
+pub(crate) fn describe_default_files(files: &[DefaultFile; 2]) -> String {
+    let (created, kept): (Vec<_>, Vec<_>) = files.iter().partition(|file| file.created);
+    let created_prefix = if kept.is_empty() {
+        "Created"
+    } else {
+        "Created only the missing"
+    };
+    let lines = |prefix: &str, files: Vec<&DefaultFile>| {
+        files
+            .iter()
+            .map(|file| format!("{prefix} {}: {}\n", file.label, file.path.display()))
+            .collect::<String>()
+    };
+    lines(created_prefix, created) + &lines("Kept the existing", kept)
 }
 
 fn load_yaml<T: serde::de::DeserializeOwned>(path: &Path, kind: &str) -> Result<T> {
