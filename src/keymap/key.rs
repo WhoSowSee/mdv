@@ -59,13 +59,23 @@ impl KeyChord {
     }
 
     fn code_label(self) -> String {
+        // Format named keys explicitly because crossterm Display varies on macOS.
         match self.code {
+            KeyCode::Enter => "enter".to_owned(),
+            KeyCode::Esc => "esc".to_owned(),
+            KeyCode::Tab => "tab".to_owned(),
+            KeyCode::Backspace => "backspace".to_owned(),
+            KeyCode::Insert => "insert".to_owned(),
+            KeyCode::Delete => "delete".to_owned(),
+            KeyCode::Home => "home".to_owned(),
+            KeyCode::End => "end".to_owned(),
             KeyCode::Up => "↑".to_owned(),
             KeyCode::Down => "↓".to_owned(),
             KeyCode::Left => "←".to_owned(),
             KeyCode::Right => "→".to_owned(),
             KeyCode::PageUp => "pgup".to_owned(),
             KeyCode::PageDown => "pgdn".to_owned(),
+            KeyCode::F(number) => format!("f{number}"),
             KeyCode::Char(' ') => "space".to_owned(),
             KeyCode::Char(character) => character.to_string(),
             code => code.to_string().to_lowercase(),

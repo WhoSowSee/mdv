@@ -90,7 +90,17 @@ fn key_syntax_accepts_names_modifiers_and_literal_characters() {
     ] {
         assert_eq!(chord(key), chord(equivalent));
     }
-    for key in ["+", "ctrl++", "f12", "space", "shift+space", "shift+tab"] {
+    for key in [
+        "+",
+        "ctrl++",
+        "enter",
+        "backspace",
+        "delete",
+        "f12",
+        "space",
+        "shift+space",
+        "shift+tab",
+    ] {
         assert_eq!(chord(key).label(KeyLabelStyle::Lower), key);
     }
 }
