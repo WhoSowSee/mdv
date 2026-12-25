@@ -3,7 +3,7 @@ use super::*;
 #[derive(PartialEq)]
 pub(super) struct ScreenFrame {
     width: u16,
-    rows: Vec<String>,
+    pub(super) rows: Vec<String>,
     cursor: Option<(u16, u16)>,
 }
 

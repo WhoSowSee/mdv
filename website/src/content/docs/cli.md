@@ -394,7 +394,7 @@ mdv --preset-info example.md --preset pretty
 
 <p class="cli-syntax"><code>-n, --no-config</code></p>
 
-Skips loading `config.yaml` and `config.yml`. Presets remain available.
+Skips loading `config.yaml`, `config.yml` and [key bindings](../configuration/#customize-keys). Presets remain available.
 
 <strong class="cli-default-label">Default</strong> <strong class="cli-default-value">Config loading on</strong><br> Loads the first configuration file found.
 
@@ -412,7 +412,7 @@ mdv --no-config example.md
 
 <p class="cli-syntax"><code>--init-config [CONFIG_DIR]</code></p>
 
-Creates `config.yaml` and exits. An existing `config.yaml` is preserved and the command returns an error.
+Creates `config.yaml` and `keybindings.yaml`, then exits. If one of them exists, creates only the missing file and reports it. If both exist, returns an error. Existing files are never overwritten.
 
 <strong class="cli-default-label">Default</strong> <strong class="cli-default-value">On request</strong><br> Regular runs leave configuration files intact.
 

@@ -239,7 +239,7 @@ pub struct Cli {
     #[arg(long = "preset-info", help_heading = "Configuration", display_order = 50)]
     pub preset_info: bool,
 
-    /// Create the default configuration file
+    /// Create missing default configuration and key bindings files
     #[arg(long = "init-config", num_args = 0..=1, value_name = "CONFIG_DIR", help_heading = "Configuration", display_order = 51)]
     pub init_config: Option<Option<PathBuf>>,
 

@@ -63,7 +63,7 @@ Unit tests: [tests.rs](../../src/cli/tests.rs), [contract.rs](../../src/cli/test
 
 | File | Responsibility |
 |---|---|
-| [files.rs](../../src/config/files.rs) | Configuration paths, loading, and init-config writing. |
+| [files.rs](../../src/config/files.rs) | Configuration and key bindings paths, loading, and init-config writing. |
 | [deserialization.rs](../../src/config/deserialization.rs) | Typed configuration serde with removed-key rejection. |
 | [from_cli.rs](../../src/config/from_cli.rs) | Assemble the effective `Config`. |
 | [merge.rs](../../src/config/merge.rs) | Field-aware merging. |
@@ -73,7 +73,7 @@ Unit tests: [tests.rs](../../src/cli/tests.rs), [contract.rs](../../src/cli/test
 | [custom_overrides.rs](../../src/config/custom_overrides.rs) | Per-entry and per-property merging and color origins. |
 | [custom_overrides/parsing.rs](../../src/config/custom_overrides/parsing.rs) | Custom entry patch parsing and legacy syntax compatibility. |
 
-Unit tests: [tests.rs](../../src/config/tests.rs), [environment.rs](../../src/config/tests/environment.rs), [loading.rs](../../src/config/tests/loading.rs), [structured.rs](../../src/config/tests/structured.rs), [custom_overrides.rs](../../src/config/tests/custom_overrides.rs), and [writing.rs](../../src/config/tests/writing.rs).
+Unit tests: [tests.rs](../../src/config/tests.rs), [environment.rs](../../src/config/tests/environment.rs), [keybindings.rs](../../src/config/tests/keybindings.rs), [loading.rs](../../src/config/tests/loading.rs), [structured.rs](../../src/config/tests/structured.rs), [custom_overrides.rs](../../src/config/tests/custom_overrides.rs), and [writing.rs](../../src/config/tests/writing.rs).
 
 Color schema and migration checks: [color.rs](../../src/config/tests/color.rs).
 
@@ -152,6 +152,17 @@ Color schema and migration checks: [color.rs](../../src/config/tests/color.rs).
 
 Additional tests: [interactive_tests.rs](../../src/interactive_tests.rs).
 
+## `src/keymap/`
+
+| File | Responsibility |
+|---|---|
+| [keymap.rs](../../src/keymap.rs) | Binding lookup and help labels shared by the browser and the pager. |
+| [keymap/config.rs](../../src/keymap/config.rs) | `keybindings.yaml` parsing, conflict checks, and overrides of default keys. |
+| [keymap/key.rs](../../src/keymap/key.rs) | Key parsing, normalization, and formatting. |
+| [keymap/browser.rs](../../src/keymap/browser.rs) | Browser actions and default keys. |
+| [keymap/pager.rs](../../src/keymap/pager.rs) | Pager actions, default keys, and their `minus` equivalents. |
+| [keymap/tests.rs](../../src/keymap/tests.rs) | Configuration overrides and errors, key syntax, and the default bindings listed in the template. |
+
 ## `src/pager/`
 
 | File | Responsibility |
@@ -167,7 +178,7 @@ Additional tests: [interactive_tests.rs](../../src/interactive_tests.rs).
 | [warmup/tests/concurrency.rs](../../src/pager/warmup/tests/concurrency.rs) | Concurrent switching, refresh, and exit during background rendering. |
 | [page.rs](../../src/pager/page.rs) | `minus` pager setup and event loop. |
 | [rendering.rs](../../src/pager/rendering.rs) | Pager view factories, prefixes, and source-line maps. |
-| [input.rs](../../src/pager/input.rs) | Custom keys and classifier. |
+| [input.rs](../../src/pager/input.rs) | Classification of pager actions and forwarding to `minus`. |
 | [toc.rs](../../src/pager/toc.rs) | Source-mapped headings and normalized table-of-contents entries. |
 | [interrupt.rs](../../src/pager/interrupt.rs) | Parent and child interrupt handling for external pager processes. |
 | [operations.rs](../../src/pager/operations.rs) | Refresh, clipboard, and messages. |

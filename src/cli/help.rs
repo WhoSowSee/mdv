@@ -187,7 +187,8 @@ Examples:
 
 pub(super) const CONFIG_FILE_LONG_HELP: &str = r#"Set the directory containing the configuration file
 
-mdv looks for config.yaml or config.yml inside this directory"#;
+mdv looks for config.yaml or config.yml inside this directory
+Key bindings come from keybindings.yaml or keybindings.yml in the same directory"#;
 
 pub(super) const SMART_INDENT_LONG_HELP: &str = r#"Reduce indentation jumps between heading levels
 

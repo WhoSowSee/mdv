@@ -5,116 +5,148 @@ use notify::{EventKind, event::CreateKind};
 use std::sync::atomic::AtomicUsize;
 use tempfile::TempDir;
 
-#[test]
-fn backward_search_shortcuts_preserve_help_and_reload() {
-    use crossterm::event::KeyEventKind;
-    use minus::SearchMode::{Forward, Reverse};
+fn action_for(code: KeyCode, modifiers: KeyModifiers) -> Option<PagerAction> {
+    pager_action(
+        &Keymap::default(),
+        &Event::Key(KeyEvent::new(code, modifiers)),
+    )
+}
 
-    let ctrl = KeyModifiers::CONTROL;
+#[test]
+fn shortcuts_distinguish_modifiers_and_supported_layouts() {
+    use PagerAction::{Copy, Edit, Reload, SearchBackward, SearchForward, ToggleHelp};
+
+    let (none, shift) = (KeyModifiers::NONE, KeyModifiers::SHIFT);
+    let (ctrl, alt) = (KeyModifiers::CONTROL, KeyModifiers::ALT);
     for (key, modifiers, expected) in [
-        ('r', ctrl, Some(Reverse)),
-        ('к', ctrl, Some(Reverse)),
-        ('/', KeyModifiers::ALT, Some(Reverse)),
-        ('f', ctrl, Some(Forward)),
-        ('а', ctrl, Some(Forward)),
-        ('r', KeyModifiers::NONE, None),
-        ('?', KeyModifiers::SHIFT, None),
-        ('/', KeyModifiers::NONE, None),
+        ('/', none, Some(SearchForward)),
+        ('f', ctrl, Some(SearchForward)),
+        ('а', ctrl, Some(SearchForward)),
+        ('r', ctrl, Some(SearchBackward)),
+        ('R', ctrl, Some(SearchBackward)),
+        ('к', ctrl, Some(SearchBackward)),
+        ('/', alt, Some(SearchBackward)),
+        ('r', none, Some(Reload)),
+        ('r', alt, None),
+        ('?', none, Some(ToggleHelp)),
+        ('?', shift, Some(ToggleHelp)),
+        ('?', ctrl, None),
+        ('c', none, Some(Copy)),
+        ('c', ctrl, Some(Copy)),
+        ('c', alt, None),
+        ('e', none, Some(Edit)),
+        ('E', shift, Some(Edit)),
+        ('у', none, Some(Edit)),
+        ('У', shift, Some(Edit)),
+        ('e', ctrl, None),
     ] {
-        let code = KeyCode::Char(key);
+        assert_eq!(
+            action_for(KeyCode::Char(key), modifiers),
+            expected,
+            "{modifiers:?} {key}"
+        );
+    }
+}
+
+#[test]
+fn only_toc_shortcuts_repeat_and_releases_are_ignored() {
+    use crossterm::event::KeyEventKind::{Release, Repeat};
+
+    for (code, kind, expected) in [
+        ('t', Repeat, Some(PagerAction::ToggleToc)),
+        ('t', Release, None),
+        ('j', Repeat, None),
+        ('j', Release, None),
+    ] {
+        let key = KeyEvent::new_with_kind(KeyCode::Char(code), KeyModifiers::NONE, kind);
+        assert_eq!(pager_action(&Keymap::default(), &Event::Key(key)), expected);
+    }
+}
+
+#[test]
+fn minus_receives_only_bound_and_reserved_keys() {
+    let forwarded = |code, modifiers| {
         let event = Event::Key(KeyEvent::new(code, modifiers));
-        assert_eq!(input::search_shortcut(&event), expected, "{event:?}");
-        let released = Event::Key(KeyEvent::new_with_kind(
-            code,
-            modifiers,
-            KeyEventKind::Release,
-        ));
-        assert_eq!(input::search_shortcut(&released), None);
+        native_event(pager_action(&Keymap::default(), &event), &event)
+    };
+    let native = |code| Some(Event::Key(KeyEvent::new(code, KeyModifiers::NONE)));
+
+    assert_eq!(
+        forwarded(KeyCode::Char('r'), KeyModifiers::CONTROL),
+        native(KeyCode::Char('?'))
+    );
+    assert_eq!(
+        forwarded(KeyCode::Char('d'), KeyModifiers::CONTROL),
+        native(KeyCode::Char('d'))
+    );
+    assert_eq!(
+        forwarded(KeyCode::Char('l'), KeyModifiers::NONE),
+        native(KeyCode::Right)
+    );
+    for code in [KeyCode::Esc, KeyCode::Char('0'), KeyCode::Char('9')] {
+        assert_eq!(forwarded(code, KeyModifiers::NONE), native(code));
+    }
+    for (code, modifiers) in [
+        (KeyCode::Char('x'), KeyModifiers::NONE),
+        (KeyCode::Char('q'), KeyModifiers::CONTROL),
+        (KeyCode::Char('c'), KeyModifiers::NONE),
+    ] {
+        assert_eq!(forwarded(code, modifiers), None);
     }
 }
 
 #[test]
-fn editor_key_accepts_supported_layouts_without_control_modifiers() {
-    for character in ['E', 'e', '\u{0423}', '\u{0443}'] {
-        let event = Event::Key(KeyEvent::new(KeyCode::Char(character), KeyModifiers::NONE));
+fn remapped_line_numbers_do_not_scroll() {
+    let keybindings =
+        serde_yaml::from_str::<crate::keymap::Keybindings>("pager: {line_numbers: ctrl+n}")
+            .unwrap();
+    let event = Event::Key(KeyEvent::new(KeyCode::Char('n'), KeyModifiers::CONTROL));
+    let action = pager_action(&keybindings.pager, &event);
 
-        assert!(is_editor_key(&event), "character: {character}");
-    }
-
-    assert!(is_editor_key(&Event::Key(KeyEvent::new(
-        KeyCode::Char('E'),
-        KeyModifiers::SHIFT,
-    ))));
-    assert!(!is_editor_key(&Event::Key(KeyEvent::new(
-        KeyCode::Char('r'),
-        KeyModifiers::NONE,
-    ))));
-    assert!(!is_editor_key(&Event::Key(KeyEvent::new(
-        KeyCode::Char('e'),
-        KeyModifiers::CONTROL,
-    ))));
-}
-
-#[test]
-fn modified_question_mark_does_not_open_help() {
-    let event = Event::Key(KeyEvent::new(KeyCode::Char('?'), KeyModifiers::CONTROL));
-
-    assert!(!is_help_key(&event));
+    assert_eq!(action, Some(PagerAction::LineNumbers));
+    assert_eq!(native_event(action, &event), None);
 }
 
 #[test]
 fn escape_closes_help_before_forwarding() {
     let event = Event::Key(KeyEvent::new(KeyCode::Esc, KeyModifiers::NONE));
 
-    assert_eq!(
-        help_input_action(&event, true, false),
-        HelpInputAction::Dismiss
-    );
-    assert_eq!(
-        help_input_action(&event, false, false),
-        HelpInputAction::Forward
-    );
+    for (help_visible, expected) in [
+        (true, HelpInputAction::Dismiss),
+        (false, HelpInputAction::Forward),
+    ] {
+        assert_eq!(
+            help_input_action(None, &event, help_visible, false),
+            expected
+        );
+    }
+}
+
+#[test]
+fn help_key_always_toggles_help() {
+    let event = Event::Key(KeyEvent::new(KeyCode::Char('?'), KeyModifiers::SHIFT));
+
+    for help_visible in [true, false] {
+        assert_eq!(
+            help_input_action(Some(PagerAction::ToggleHelp), &event, help_visible, false),
+            HelpInputAction::Toggle
+        );
+    }
 }
 
 #[test]
 fn input_prompts_close_visible_help_before_reaching_minus() {
     let event = Event::Key(KeyEvent::new(KeyCode::Char('/'), KeyModifiers::NONE));
+    let action = Some(PagerAction::SearchForward);
 
     assert_eq!(
-        help_input_action(&event, true, true),
+        help_input_action(action, &event, true, true),
         HelpInputAction::DismissAndForward
     );
     assert_eq!(
-        help_input_action(&event, false, false),
+        help_input_action(action, &event, false, true),
         HelpInputAction::Forward
     );
-}
-
-#[test]
-fn question_mark_always_toggles_help() {
-    let event = Event::Key(KeyEvent::new(KeyCode::Char('?'), KeyModifiers::SHIFT));
-
-    assert_eq!(
-        help_input_action(&event, false, false),
-        HelpInputAction::Toggle
-    );
-    assert_eq!(
-        help_input_action(&event, true, false),
-        HelpInputAction::Toggle
-    );
-}
-
-#[test]
-fn copy_key_accepts_c_and_control_c() {
-    let event = Event::Key(KeyEvent::new(KeyCode::Char('c'), KeyModifiers::NONE));
-    let modified = Event::Key(KeyEvent::new(KeyCode::Char('c'), KeyModifiers::CONTROL));
-
-    assert!(is_copy_event(&event));
-    assert!(is_copy_event(&modified));
-    assert!(!is_copy_event(&Event::Key(KeyEvent::new(
-        KeyCode::Char('c'),
-        KeyModifiers::ALT,
-    ))));
 }
 
 #[test]
@@ -128,7 +160,7 @@ fn copy_accepts_right_mouse_press_but_not_release_or_drag() {
         (MouseEventKind::Down(MouseButton::Left), false),
     ] {
         assert_eq!(
-            is_copy_event(&Event::Mouse(MouseEvent {
+            is_right_click(&Event::Mouse(MouseEvent {
                 kind,
                 column: 3,
                 row: 2,
@@ -137,15 +169,6 @@ fn copy_accepts_right_mouse_press_but_not_release_or_drag() {
             expected
         );
     }
-}
-
-#[test]
-fn reload_key_accepts_only_unmodified_r() {
-    let event = Event::Key(KeyEvent::new(KeyCode::Char('r'), KeyModifiers::NONE));
-    let modified = Event::Key(KeyEvent::new(KeyCode::Char('r'), KeyModifiers::ALT));
-
-    assert!(is_reload_key(&event));
-    assert!(!is_reload_key(&modified));
 }
 
 #[test]

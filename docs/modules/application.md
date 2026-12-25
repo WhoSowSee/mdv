@@ -7,8 +7,8 @@ assembly can distinguish explicit options from Clap defaults.
 ## Mode selection
 
 Help, version, configuration generation, and palette/preset listings can complete without
-reading Markdown. `--init-config` writes the reference template before color settings are
-loaded. Other rendering modes resolve configuration, pager selection, and output styling
+reading Markdown. `--init-config` writes the missing configuration and key bindings templates before color
+settings are loaded. Other rendering modes resolve configuration, pager selection, and output styling
 before opening a document.
 
 | Input or option | Behavior |

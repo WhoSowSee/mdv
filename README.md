@@ -73,6 +73,8 @@ Run `mdv --help` for the full option list.
 
 Create a configuration file with `mdv --init-config`. CLI options have highest priority, followed by the `--preset` selection, the configuration file and built-in defaults. For `color`, `MDV_COLOR` takes priority over the preset and configuration file.
 
+Keys of the built-in pager and document browser are configured in `keybindings.yaml` in the same directory.
+
 The built-in themes are `terminal` (default), `solarized-dark`, `nord`, `tokyonight`, `kanagawa`, `gruvbox`, `monokai`, `material-ocean` and `catppuccin`. The built-in presets are `reader`, `compact`, `pretty` and `showcase`. User themes and presets are YAML files in the configuration directory. See [Themes](https://whosowsee.github.io/mdv/docs/themes/) and [Presets](https://whosowsee.github.io/mdv/docs/presets/) for previews and file formats.
 
 ## Themes

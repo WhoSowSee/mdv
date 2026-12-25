@@ -86,6 +86,19 @@ coordinates are bounded by screen dimensions.
 
 ## Input and help
 
+[src/keymap.rs](../../src/keymap.rs) holds the bindings of the pager and the browser, with
+overrides from [`keybindings.yaml`](cli-configuration.md#key-bindings). Each action lists the keys
+shown in help and additional hidden keys. Input handling, help panels, and footers read the
+same tables, and actions without keys are omitted from help. Modifiers must match exactly:
+`Ctrl+Q` does not trigger `q`. Key events are normalized first, so Shift reported with an
+already shifted character and Caps Lock with Ctrl or Alt do not affect matching.
+
+The pager translates a bound action into the default `minus` key for it. Only digits and
+`Esc` reach `minus` without a binding; other unbound keys are ignored. Text entry in
+prompts and the browser filter does not use the tables, and `Ctrl+C` always exits the browser.
+
+Default pager keys:
+
 | Key | Action |
 |---|---|
 | `?` | Toggle the help panel. |
@@ -100,8 +113,9 @@ coordinates are bounded by screen dimensions.
 | `Esc` | Close the active panel or mode before exiting. |
 
 Unavailable file or navigation actions are omitted from help. The panel uses three columns,
-two below 78 columns, and one below 52 columns; resizing recomputes its layout. Shortcut keys
-use the theme's help color and descriptions use the muted help-description color.
+two below 78 columns, and one below 52 columns; long custom keys widen the columns and raise
+these limits. Resizing recomputes the layout. Shortcut keys use the theme's help color and
+descriptions use the muted help-description color.
 
 The built-in bindings count unmodified digit presses and repeats as a numeric prefix.
 The input reader updates the prefix before classifying the next event, even if the command
@@ -109,8 +123,8 @@ queue is still busy. Unhandled key releases leave the prefix intact. Custom clas
 can still bind actions to releases.
 
 `l` uses mdv-rendered gutters and takes precedence over the pager's horizontal-scroll alias;
-the right arrow remains available. `:` accepts a one-based source line and prepares the
-source-numbered view on demand. The target stays highlighted with `:N` in the footer.
+the right arrow remains available. In documents without line-number views, `l` scrolls right.
+`:` accepts a one-based source line and prepares the source-numbered view on demand. The target stays highlighted with `:N` in the footer.
 An oversized number, including one that overflows `usize`, selects the first row of the
 highest mapped source line. This can precede a trailing footnote or a hidden comment.
 Empty input, zero and gaps in the source map trigger the timed `Line not found` message.

@@ -9,6 +9,7 @@ use crate::cli::{
 use crate::custom_code_block::{CustomCodeBlock, parse_custom_code_blocks};
 use crate::error::MdvError;
 use crate::inline_style::InlineStyleOverrides;
+use crate::keymap::Keybindings;
 use crate::list_marker::{ListMarkerConfig, PrettyListStyle, UniformListMarker};
 use crate::preset;
 use anyhow::Result;
@@ -23,7 +24,9 @@ use std::path::{Component, Path, PathBuf};
 const CONFIG_FILE_ENV: &str = "MDV_CONFIG_PATH";
 const COLOR_ENV: &str = "MDV_COLOR";
 const DEFAULT_CONFIG_TEMPLATE: &str = include_str!("../assets/config/config.yaml");
-const DEFAULT_CONFIG_FILE_NAME: &str = "config.yaml";
+const CONFIG_FILE_NAMES: [&str; 2] = ["config.yaml", "config.yml"];
+const DEFAULT_KEYBINDINGS_TEMPLATE: &str = include_str!("../assets/config/keybindings.yaml");
+const KEYBINDINGS_FILE_NAMES: [&str; 2] = ["keybindings.yaml", "keybindings.yml"];
 
 fn arg_has_user_value(matches: &ArgMatches, id: &str) -> bool {
     matches
@@ -244,8 +247,10 @@ define_config! {
     // File paths
     #[serde(skip)]
     pub config_file: Option<PathBuf>,
-    /// Directory used to look up `themes/*.yaml` and `presets/*.yaml`. Mirrors the directory
-    /// that produced `config_file` (or the default config dir).
+    #[serde(skip)]
+    pub(crate) keybindings: Keybindings,
+    /// Directory used to look up `keybindings.yaml`, `themes/*.yaml`, and `presets/*.yaml`.
+    /// Mirrors the directory that produced `config_file` (or the default config dir).
     #[serde(skip)]
     pub config_dir: Option<PathBuf>,
 }
@@ -310,6 +315,7 @@ impl Default for Config {
             missing_footnote_style: MissingFootnoteStyle::Show,
             from_text: None,
             config_file: None,
+            keybindings: Keybindings::default(),
             config_dir: None,
         }
     }
@@ -318,6 +324,7 @@ impl Default for Config {
 mod deserialization;
 mod files;
 pub(crate) use deserialization::REMOVED_COLOR_SETTING;
+pub(crate) use files::describe_default_files;
 pub(crate) mod custom_overrides;
 mod from_cli;
 mod merge;

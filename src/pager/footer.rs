@@ -1,4 +1,5 @@
 use super::styling::foreground;
+use crate::keymap::{KeyLabelStyle, Keymap, PagerAction};
 use crate::theme::{Color, PagerTheme};
 use minus::{
     PromptColor, PromptContext, PromptError, PromptLine, PromptSpan, PromptStyle, SearchMode,
@@ -6,7 +7,6 @@ use minus::{
 use std::path::Path;
 
 const BRAND_TEXT: &str = " MDV ";
-const HELP_TEXT: &str = " ? Help ";
 const ACCENT_BACKGROUND: PromptColor = PromptColor::Rgb {
     r: 50,
     g: 50,
@@ -18,8 +18,30 @@ const MAIN_BACKGROUND: PromptColor = PromptColor::Rgb {
     b: 36,
 };
 
+pub(super) struct FooterKeys {
+    help: String,
+    toc_entries: String,
+}
+
+impl FooterKeys {
+    pub(super) fn new(keymap: &Keymap<PagerAction>) -> Self {
+        Self {
+            help: keymap.label(&[PagerAction::ToggleHelp]),
+            toc_entries: keymap
+                .pair_label(
+                    PagerAction::TocPreviousEntry,
+                    PagerAction::TocNextEntry,
+                    " ",
+                    KeyLabelStyle::Title,
+                )
+                .replace("↑/↓", "↑↓"),
+        }
+    }
+}
+
 pub(super) struct PagerFooter {
     title: String,
+    keys: FooterKeys,
     theme: PagerTheme,
 }
 
@@ -43,7 +65,12 @@ impl FooterProgress {
 }
 
 impl PagerFooter {
-    pub(super) fn new(title: Option<&str>, file: Option<&Path>, theme: &PagerTheme) -> Self {
+    pub(super) fn new(
+        title: Option<&str>,
+        file: Option<&Path>,
+        keys: FooterKeys,
+        theme: &PagerTheme,
+    ) -> Self {
         let title = title
             .map(str::to_owned)
             .filter(|name| !name.trim().is_empty())
@@ -55,6 +82,7 @@ impl PagerFooter {
             .unwrap_or_else(|| "stdin".to_string());
         Self {
             title,
+            keys,
             theme: theme.clone(),
         }
     }
@@ -62,11 +90,18 @@ impl PagerFooter {
     pub(super) fn render(&self, context: &PromptContext<'_>) -> Result<PromptLine, PromptError> {
         let progress = FooterProgress::from_context(context);
         if context.toc_hint_visible() && context.message().is_none() {
-            return build_toc_footer(&self.title, progress, &self.theme, context.columns());
+            return build_toc_footer(
+                &self.title,
+                progress,
+                &self.keys,
+                &self.theme,
+                context.columns(),
+            );
         }
         build_footer(
             context.message().unwrap_or(&self.title),
             progress,
+            &self.keys,
             &self.theme,
         )
     }
@@ -110,6 +145,7 @@ fn add_progress(
 fn build_footer(
     content: &str,
     progress: FooterProgress,
+    keys: &FooterKeys,
     theme: &PagerTheme,
 ) -> Result<PromptLine, PromptError> {
     let main_style = style(theme, theme.file_name.as_ref(), MAIN_BACKGROUND);
@@ -121,16 +157,15 @@ fn build_footer(
         footer = footer.left(PromptSpan::new("|", main_style)?);
     }
     let footer = footer.left(PromptSpan::new(format!(" {content}"), main_style)?);
-    let help = if theme.transparent {
-        "| ? Help "
-    } else {
-        HELP_TEXT
-    };
-    Ok(add_progress(footer, progress, theme)?
-        .right(PromptSpan::new(
-            help,
+    let mut footer = add_progress(footer, progress, theme)?;
+    if !keys.help.is_empty() {
+        let separator = if theme.transparent { "|" } else { "" };
+        footer = footer.right(PromptSpan::new(
+            format!("{separator} {} Help ", keys.help),
             style(theme, theme.help.as_ref(), ACCENT_BACKGROUND),
-        )?)
+        )?);
+    }
+    Ok(footer
         .fill_style(main_style)
         .truncation_indicator(PromptSpan::new("…", main_style)?))
 }
@@ -138,21 +173,26 @@ fn build_footer(
 fn build_toc_footer(
     title: &str,
     progress: FooterProgress,
+    keys: &FooterKeys,
     theme: &PagerTheme,
     columns: usize,
 ) -> Result<PromptLine, PromptError> {
     use unicode_width::UnicodeWidthStr;
     let main_style = style(theme, theme.file_name.as_ref(), MAIN_BACKGROUND);
     let title_style = style(theme, theme.title.as_ref(), MAIN_BACKGROUND);
-    let hint = if columns >= 72 {
-        "Alt+↑↓ move · ? keys"
-    } else {
-        "? keys"
-    };
-    let footer = add_progress(PromptLine::new(), progress, theme)?.right(PromptSpan::new(
-        "| ? Help ",
-        style(theme, theme.help.as_ref(), MAIN_BACKGROUND),
-    )?);
+    let mut hints = Vec::new();
+    if columns >= 72 && !keys.toc_entries.is_empty() {
+        hints.push(format!("{} move", keys.toc_entries));
+    }
+    let mut footer = add_progress(PromptLine::new(), progress, theme)?;
+    if !keys.help.is_empty() {
+        hints.push(format!("{} keys", keys.help));
+        footer = footer.right(PromptSpan::new(
+            format!("| {} Help ", keys.help),
+            style(theme, theme.help.as_ref(), MAIN_BACKGROUND),
+        )?);
+    }
+    let hint = hints.join(" · ");
     let right = footer.render_plain(columns);
     let available = columns.saturating_sub(right.trim_start().width());
     let hint_start = ((columns.saturating_sub(hint.width())) / 2)

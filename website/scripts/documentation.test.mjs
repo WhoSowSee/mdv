@@ -137,6 +137,14 @@ describe('Complete website documentation', () => {
     }
   });
 
+  test('includes the unchanged key bindings template', async () => {
+    const template = (await readFile(resolve(root, 'docs/examples/keybindings.yaml'), 'utf8')).replaceAll('\r\n', '\n').trim();
+    for (const [locale, pages] of Object.entries(catalog)) {
+      const reference = pages.find((page) => page.meta.slug === 'configuration-reference').body;
+      expect(reference, locale).toContain(`\n\`\`\`yaml\n${template}\n\`\`\``);
+    }
+  });
+
   test('keeps documented runtime minimums aligned with the manifest and installed Astro', async () => {
     const manifest = JSON.parse(await readFile(resolve(root, 'website/package.json'), 'utf8'));
     const astro = JSON.parse(await readFile(resolve(root, 'website/node_modules/astro/package.json'), 'utf8'));

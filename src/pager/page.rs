@@ -5,6 +5,7 @@ pub(crate) fn page(
     file: Option<PathBuf>,
     refresh: Option<RefreshCallback>,
     screen: PagerScreen,
+    keymap: Keymap<PagerAction>,
 ) -> Result<()> {
     let editor = EditorCommand::from_env();
     let editor_enabled = !matches!(editor, Ok(None)) && file.is_some();
@@ -26,16 +27,21 @@ pub(crate) fn page(
                 document.output_style(),
             )
         };
-        let help_panel = build_help_panel(
+        let help_panel = HelpPanel::new(
             PagerCapabilities {
                 editor_enabled,
                 reload_enabled: refresh.is_some(),
                 line_navigation_enabled,
                 line_number_toggle_enabled,
             },
+            &keymap,
+        );
+        let footer = PagerFooter::new(
+            title.as_deref(),
+            file.as_deref(),
+            FooterKeys::new(&keymap),
             &pager_theme,
-        )?;
-        let footer = PagerFooter::new(title.as_deref(), file.as_deref(), &pager_theme);
+        );
         let warmup = line_number_toggle_enabled
             .then(|| super::warmup::ViewWarmup::install(&pager, &document))
             .transpose()?;
@@ -64,10 +70,11 @@ pub(crate) fn page(
         pager.set_search_prompts("Find ↓: ", "Find ↑: ")?;
         pager.remove_hook(Hook::PostPagerExit, 1)?;
         pager.set_input_classifier(Box::new(PagerInputClassifier {
+            keymap: keymap.clone(),
             default: HashedEventRegister::default(),
             editor_requested: editor_requested.clone(),
             editor_enabled,
-            help_panel: help_panel.clone(),
+            help_panel,
             help_theme: pager_theme,
             pager: pager.clone(),
             document: document.clone(),

@@ -73,6 +73,8 @@ cat notes.md | mdv                   # Прочитать Markdown из конв
 
 Создайте файл конфигурации командой `mdv --init-config`. Параметры CLI имеют наивысший приоритет, далее идут пресет `--preset`, файл конфигурации и встроенные значения. Для настройки `color` переменная `MDV_COLOR` имеет приоритет над пресетом и файлом конфигурации.
 
+Клавиши встроенного просмотрщика и выбора документов настраиваются в `keybindings.yaml` в том же каталоге.
+
 Встроенные темы включают `terminal` (по умолчанию), `solarized-dark`, `nord`, `tokyonight`, `kanagawa`, `gruvbox`, `monokai`, `material-ocean` и `catppuccin`. Встроенные пресеты включают `reader`, `compact`, `pretty` и `showcase`. Пользовательские темы и пресеты хранятся в YAML-файлах в каталоге конфигурации. Превью и форматы файлов описаны в разделах [«Темы»](https://whosowsee.github.io/mdv/ru/docs/themes/) и [«Пресеты»](https://whosowsee.github.io/mdv/ru/docs/presets/).
 
 ## Темы

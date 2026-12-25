@@ -8,17 +8,18 @@ use super::*;
 
 #[test]
 fn help_panel_contains_and_orders_expected_shortcuts() {
-    let lines = build_help_panel(
+    let panel = HelpPanel::new(
         PagerCapabilities {
             editor_enabled: true,
             reload_enabled: true,
             line_navigation_enabled: true,
             line_number_toggle_enabled: true,
         },
-        &theme(false),
-    )
-    .unwrap();
-    let rendered_lines = lines
+        &Keymap::default(),
+    );
+    let rendered_lines = panel
+        .render(80, &theme(false))
+        .unwrap()
         .iter()
         .map(|line| line.render_plain(80))
         .collect::<Vec<_>>();
@@ -54,14 +55,17 @@ fn help_panel_contains_and_orders_expected_shortcuts() {
     assert!(!lowercase.contains("ctrl+l"));
     let first_row = &rendered_lines[1];
     assert_eq!(display_column(first_row, "b/pgup"), 2);
-    assert_eq!(display_column(first_row, "g/home"), 2 + HELP_COLUMN_WIDTH);
+    assert_eq!(
+        display_column(first_row, "g/home"),
+        2 + MIN_HELP_COLUMN_WIDTH
+    );
     assert_eq!(
         display_column(first_row, "esc     close help"),
-        2 + HELP_COLUMN_WIDTH * 2
+        2 + MIN_HELP_COLUMN_WIDTH * 2
     );
     assert!(rendered_lines[4].contains("r       reload document"));
     assert!(!text.contains("TOC entries"));
-    let toc_rows = build_toc_help_panel(80, &theme(true)).unwrap();
+    let toc_rows = build_toc_help_panel(80, &Keymap::default(), &theme(true)).unwrap();
     let toc = toc_rows
         .iter()
         .map(|line| line.render_plain(80))
@@ -100,34 +104,35 @@ fn help_panel_contains_and_orders_expected_shortcuts() {
 
 #[test]
 fn help_panel_has_symmetric_vertical_padding() {
-    let lines = build_help_panel(
+    let panel = HelpPanel::new(
         PagerCapabilities {
             editor_enabled: true,
             reload_enabled: true,
             line_navigation_enabled: true,
             line_number_toggle_enabled: true,
         },
-        &theme(false),
-    )
-    .unwrap();
+        &Keymap::default(),
+    );
 
+    let lines = panel.render(80, &theme(false)).unwrap();
     assert!(lines.first().unwrap().render_plain(80).trim().is_empty());
     assert!(lines.last().unwrap().render_plain(80).trim().is_empty());
 }
 
 #[test]
 fn help_panel_omits_unavailable_actions() {
-    let lines = build_help_panel(
+    let panel = HelpPanel::new(
         PagerCapabilities {
             editor_enabled: false,
             reload_enabled: false,
             line_navigation_enabled: false,
             line_number_toggle_enabled: false,
         },
-        &theme(false),
-    )
-    .unwrap();
-    let text = lines
+        &Keymap::default(),
+    );
+    let text = panel
+        .render(100, &theme(false))
+        .unwrap()
         .iter()
         .map(|line| line.render_plain(100))
         .collect::<Vec<_>>()
@@ -141,19 +146,18 @@ fn help_panel_omits_unavailable_actions() {
 
 #[test]
 fn help_panel_fills_the_terminal_width() {
-    let lines = build_help_panel(
+    let panel = HelpPanel::new(
         PagerCapabilities {
             editor_enabled: true,
             reload_enabled: true,
             line_navigation_enabled: true,
             line_number_toggle_enabled: true,
         },
-        &theme(false),
-    )
-    .unwrap();
+        &Keymap::default(),
+    );
 
     for columns in [20, 80, 120] {
-        let fitted = fit_help_panel(&lines, columns, &theme(false)).unwrap();
+        let fitted = panel.render(columns, &theme(false)).unwrap();
         assert!(
             fitted
                 .iter()
@@ -198,18 +202,18 @@ fn help_colors_survive_layout_changes_and_theme_overrides() {
             ),
         ];
         for (theme, key_color) in themes {
-            let lines = build_help_panel(
+            let panel = HelpPanel::new(
                 PagerCapabilities {
                     editor_enabled: true,
                     reload_enabled: true,
                     line_navigation_enabled: true,
                     line_number_toggle_enabled: true,
                 },
-                &theme,
-            )
-            .unwrap();
+                &Keymap::default(),
+            );
             for width in [20, 60, 80] {
-                let rendered = fit_help_panel(&lines, width, &theme)
+                let rendered = panel
+                    .render(width, &theme)
                     .unwrap()
                     .iter()
                     .map(|line| line.render(width))
@@ -230,7 +234,7 @@ fn help_colors_survive_layout_changes_and_theme_overrides() {
 #[test]
 fn toc_help_keeps_distinct_description_colors_when_wrapped() {
     for width in [8, 20, 48, 80] {
-        let lines = build_toc_help_panel(width, &theme(true)).unwrap();
+        let lines = build_toc_help_panel(width, &Keymap::default(), &theme(true)).unwrap();
         let rendered = lines
             .iter()
             .map(|line| line.render(width))
@@ -256,4 +260,71 @@ fn assert_foreground(rendered: &str, text: &str, expected: &str) {
         }
     }
     assert_eq!(foreground, Some(expected), "wrong color for {text}");
+}
+
+fn panel_text(keybindings: &str, width: usize) -> String {
+    let keybindings = serde_yaml::from_str::<crate::keymap::Keybindings>(keybindings).unwrap();
+    HelpPanel::new(
+        PagerCapabilities {
+            editor_enabled: true,
+            reload_enabled: true,
+            line_navigation_enabled: true,
+            line_number_toggle_enabled: true,
+        },
+        &keybindings.pager,
+    )
+    .render(width, &theme(false))
+    .unwrap()
+    .iter()
+    .map(|line| line.render_plain(width))
+    .collect::<Vec<_>>()
+    .join("\n")
+}
+
+#[test]
+fn help_panel_reflects_configured_keys() {
+    let text = panel_text(
+        "pager: {page_down: [f, pagedown, ctrl+v], line_numbers: ctrl+n, reload: []}",
+        80,
+    );
+
+    assert!(text.contains("f/pgdn   page down"), "{text}");
+    assert!(text.contains("ctrl+n   line numbers"), "{text}");
+    assert!(!text.contains("ctrl+v"), "{text}");
+    assert!(!text.contains("reload document"), "{text}");
+}
+
+#[test]
+fn long_keys_widen_help_columns_without_hiding_descriptions() {
+    let keybindings = "pager: {page_down: ctrl+alt+shift+f12, copy: ctrl+alt+shift+f11}";
+    for width in [40, 80, 160] {
+        let text = panel_text(keybindings, width);
+        for item in [
+            "ctrl+alt+shift+f12  page down",
+            "ctrl+alt+shift+f11  copy contents",
+        ] {
+            assert!(text.contains(item), "missing {item} at {width}:\n{text}");
+        }
+    }
+}
+
+#[test]
+fn toc_help_omits_disabled_actions() {
+    let keybindings = serde_yaml::from_str::<crate::keymap::Keybindings>(
+        "pager: {toc_next_entry: [], toc_previous_entry: [], toggle_help: f1}",
+    )
+    .unwrap();
+    for width in [30, 80] {
+        let text = build_toc_help_panel(width, &keybindings.pager, &theme(false))
+            .unwrap()
+            .iter()
+            .map(|line| line.render_plain(width))
+            .collect::<Vec<_>>()
+            .join("\n");
+        assert!(!text.contains("entries"), "{text}");
+        assert!(
+            text.contains("sections") && text.contains("f1 / Esc"),
+            "{text}"
+        );
+    }
 }

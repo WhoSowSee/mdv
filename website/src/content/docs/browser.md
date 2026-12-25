@@ -70,7 +70,7 @@ Themes also define the interactive interface palette. See [Themes](../themes/) a
 | `?` | Toggle help. |
 | `q`, `Ctrl+C` | Exit. |
 
-The mouse wheel changes the selected result.
+The mouse wheel changes the selected result. [Key bindings](../configuration/#customize-keys) can be changed in `keybindings.yaml`.
 
 - While editing a filter, type or paste text and use Backspace to remove characters.
 - Enter confirms the filter; press Enter again to open the selected result.

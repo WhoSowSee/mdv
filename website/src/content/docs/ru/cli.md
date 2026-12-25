@@ -394,7 +394,7 @@ mdv --preset-info example.md --preset pretty
 
 <p class="cli-syntax"><code>-n, --no-config</code></p>
 
-Пропускает загрузку `config.yaml` и `config.yml`. Пресеты остаются доступны.
+Пропускает загрузку `config.yaml`, `config.yml` и [клавиш](../configuration/#настройка-клавиш). Пресеты остаются доступны.
 
 <strong class="cli-default-label">По умолчанию</strong> <strong class="cli-default-value">Загрузка включена</strong><br> Загружается первый найденный файл конфигурации.
 
@@ -412,7 +412,7 @@ mdv --no-config example.md
 
 <p class="cli-syntax"><code>--init-config [CONFIG_DIR]</code></p>
 
-Создаёт `config.yaml` и завершает работу. Если файл уже существует, сохраняет его и возвращает ошибку.
+Создаёт `config.yaml` и `keybindings.yaml`, затем завершает работу. Если один из них уже есть, создаёт только недостающий и сообщает об этом. Если есть оба, возвращает ошибку. Существующие файлы не перезаписываются.
 
 <strong class="cli-default-label">По умолчанию</strong> <strong class="cli-default-value">По запросу</strong><br> Обычный запуск оставляет конфигурационные файлы без изменений.
 

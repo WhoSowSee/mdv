@@ -57,3 +57,28 @@ pub(super) fn truncate_plain(text: &str, width: usize) -> String {
     output.push_str(ELLIPSIS);
     output
 }
+
+pub(super) fn truncate_styled(text: &str, width: usize) -> String {
+    if display_width_ansi(text) <= width {
+        return text.to_string();
+    }
+    let content_width = width.saturating_sub(display_width(ELLIPSIS));
+    let mut output = String::new();
+    let mut used = 0;
+    let mut truncated = width == 0;
+    let mut characters = text.chars().peekable();
+    while let Some(character) = characters.next() {
+        if character == '\x1b' {
+            output.push_str(&consume_escape_sequence(&mut characters));
+        } else if !truncated {
+            used += character.width().unwrap_or(0);
+            truncated = used > content_width;
+            if truncated {
+                output.push_str(ELLIPSIS);
+            } else {
+                output.push(character);
+            }
+        }
+    }
+    output
+}

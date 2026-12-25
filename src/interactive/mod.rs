@@ -100,7 +100,13 @@ pub(crate) fn run(
         }
     };
     let (width, height) = crossterm::terminal::size()?;
-    let mut app = App::new(root, output_style, width, height);
+    let mut app = App::new(
+        root,
+        config.keybindings.browser.clone(),
+        output_style,
+        width,
+        height,
+    );
     let mut terminal = TerminalSession::enter()?;
     let mut next_frame = Instant::now();
     let mut redraw_pending = true;
@@ -212,7 +218,14 @@ fn open_file_in_pager(
             )
         }) as RefreshCallback
     });
-    pager::page(document, Some(path), refresh, screen, pager_backend)
+    pager::page(
+        document,
+        Some(path),
+        refresh,
+        screen,
+        config.keybindings.pager.clone(),
+        pager_backend,
+    )
 }
 
 fn open_source_in_pager(
@@ -236,6 +249,7 @@ fn open_source_in_pager(
         None,
         None,
         PagerScreen::Alternate,
+        config.keybindings.pager.clone(),
         pager_backend,
     )
 }

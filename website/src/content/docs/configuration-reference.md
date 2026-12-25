@@ -69,6 +69,7 @@ This is the complete configuration template distributed with mdv. Copy the setti
 # Create it with: mdv --init-config
 # Place this file as ~/.config/mdv/config.yaml (or ~/.config/mdv/config.yml)
 # and use --config-file ~/.config/mdv or MDV_CONFIG_PATH=~/.config/mdv to load it.
+# Key bindings belong in keybindings.yaml in the same directory.
 
 # Theme settings
 # Complex settings accept both YAML mappings and their legacy one-line CLI syntax.
@@ -254,4 +255,77 @@ from_text: null            # Render starting from the first line that contains t
 # RGB tuples:  "r,g,b" or "rgb(r,g,b)" (values 0..255)
 # ANSI 256:    "ansi(N)" or just "N" (0..255)
 # Named:       "red", "darkgrey", etc.
+```
+
+## Key bindings template
+
+This is the complete `keybindings.yaml` template with every action and its default keys. See [Customize keys](../configuration/#customize-keys) for the rules.
+
+```yaml
+# Default MDV key bindings for the built-in pager and the document browser
+# Create this file with: mdv --init-config
+# Place it next to config.yaml as keybindings.yaml (or keybindings.yml).
+#
+# Uncomment an action to change it. A key or a list of keys replaces all default keys of the action.
+# [] disables the action, null keeps the defaults.
+# Assigned keys are removed from the defaults of other actions. One key cannot be assigned to two actions.
+#
+# Keys: characters, enter, tab, space, backspace, insert, delete, up, down, left, right, home, end,
+#       pageup, pagedown, f1..f12. Modifiers: ctrl+, alt+, shift+. Letters are case-sensitive.
+# Reserved: esc everywhere, digits in the pager, ctrl+c in the browser.
+# Help shows the first key and, when both are short, the second one.
+# Some terminals cannot distinguish combinations such as ctrl+i and tab.
+# Cyrillic letters in the defaults cover the Russian layout.
+
+pager:
+  # quit: q
+  # up: [k, up]
+  # down: [j, down, space]
+  # advance: enter                 # Dismiss a message or scroll down one row
+  # page_up: [b, pageup]
+  # page_down: [f, pagedown]
+  # half_page_up: [u, ctrl+u]
+  # half_page_down: [d, ctrl+d]
+  # top: [g, home]
+  # line_or_bottom: G              # Go to the row in the numeric prefix, or to the bottom
+  # bottom: end
+  # scroll_left: [h, left]
+  # scroll_right: right
+  # toggle_wrapping: [ctrl+h, ctrl+shift+h] # Switch between wrapping and horizontal scrolling
+  # search_forward: [/, ctrl+f, ctrl+а]
+  # search_backward: [ctrl+r, ctrl+к, alt+/]
+  # next_match: n
+  # previous_match: [N, p]
+  # source_line: ":"
+  # line_numbers: l
+  # copy: [c, ctrl+c]
+  # select_all: ctrl+a
+  # edit: [e, E, у, У]
+  # reload: r
+  # toggle_help: "?"
+  # toggle_toc: t
+  # toc_next_section: [shift+down, J]
+  # toc_previous_section: [shift+up, K]
+  # toc_next_entry: alt+down
+  # toc_previous_entry: alt+up
+  # toc_scroll_down: [alt+shift+down, D]
+  # toc_scroll_up: [alt+shift+up, U]
+
+browser:
+  # open: enter
+  # edit: [e, E, у, У]
+  # refresh: r
+  # toggle_ignored: "."
+  # filter: [/, ctrl+f]
+  # up: [k, up, ctrl+k]
+  # down: [j, down, ctrl+j]
+  # first: [g, home]
+  # last: [G, end]
+  # page_back: [h, left, b, u, ctrl+u, pageup]
+  # page_forward: [l, right, f, d, ctrl+d, pagedown]
+  # next_section: [tab, shift+tab, L, H]
+  # show_errors: "!"
+  # toggle_help: "?"
+  # quit: q
+  # suspend: ctrl+z
 ```

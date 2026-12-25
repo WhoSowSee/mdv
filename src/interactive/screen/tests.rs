@@ -100,6 +100,7 @@ fn mini_help_matches_the_navigation_status() {
     assert_eq!(
         browser_mini_help(
             &BrowserState::for_test(Vec::new(), 24),
+            &Keymap::default(),
             120,
             OutputStyle::Disabled,
         ),
@@ -113,7 +114,14 @@ fn collapsed_help_draws_only_the_mini_help() {
     let mut frame = ScreenFrame::new(120, 24);
     let (_, help_y) = browser_footer_rows(24, &browser);
 
-    draw_browser_help(&mut frame, &browser, help_y, 120, OutputStyle::Disabled);
+    draw_browser_help(
+        &mut frame,
+        &browser,
+        &Keymap::default(),
+        help_y,
+        120,
+        OutputStyle::Disabled,
+    );
 
     let mut output = String::new();
     encode_synchronized_frame(&mut output, None, &frame).unwrap();
@@ -196,7 +204,7 @@ fn applied_filter_omits_page_navigation_from_mini_help() {
 
     assert!(browser.page_count() > 1);
     assert_eq!(
-        browser_mini_help(&browser, 120, OutputStyle::Disabled),
+        browser_mini_help(&browser, &Keymap::default(), 120, OutputStyle::Disabled),
         "   tab section • / edit search • esc clear filter • . show ignored • r refresh • e edit • q quit • ? more"
     );
 }
@@ -213,7 +221,7 @@ fn mini_help_truncates_at_a_segment_boundary() {
     browser.confirm_filter();
 
     assert_eq!(
-        browser_mini_help(&browser, 64, OutputStyle::Disabled),
+        browser_mini_help(&browser, &Keymap::default(), 64, OutputStyle::Disabled),
         "   tab section • / edit search • esc clear filter • …"
     );
 }
@@ -278,7 +286,7 @@ fn filter_editing_never_marks_a_result_as_selected() {
 #[test]
 fn full_help_uses_aligned_columns_from_browser_column_three() {
     let browser = BrowserState::for_test(Vec::new(), 24);
-    let rows = browser_full_help(&browser, OutputStyle::Disabled);
+    let rows = browser_full_help(&browser, &Keymap::default(), OutputStyle::Disabled);
     let visual_column = |row: &str, text: &str| {
         let byte_index = row.find(text).unwrap();
         display_width(&row[..byte_index])
@@ -327,7 +335,68 @@ fn mini_help_reflects_the_ignored_file_mode() {
 
     browser.toggle_ignored_files();
 
-    assert!(browser_mini_help(&browser, 120, OutputStyle::Disabled).contains(". hide ignored"));
+    assert!(
+        browser_mini_help(&browser, &Keymap::default(), 120, OutputStyle::Disabled)
+            .contains(". hide ignored")
+    );
+}
+
+#[test]
+fn help_rows_never_exceed_the_terminal_width() {
+    let keybindings = serde_yaml::from_str::<crate::keymap::Keybindings>(
+        "browser: {down: ctrl+alt+shift+f12, first: ctrl+alt+shift+f11}",
+    )
+    .unwrap();
+    let style = OutputStyle::Enabled;
+    let mut browser = BrowserState::for_test(vec![DocumentEntry::for_test("README.md")], 24);
+    let assert_fits = |browser: &BrowserState| {
+        for width in [0, 1, 20, 60, 80] {
+            let mut frame = ScreenFrame::new(width, 24);
+            let (_, help_y) = browser_footer_rows(24, browser);
+            draw_browser_help(
+                &mut frame,
+                browser,
+                &keybindings.browser,
+                help_y,
+                usize::from(width),
+                style,
+            );
+            for row in &frame.rows {
+                assert!(
+                    display_width_ansi(row) <= usize::from(width),
+                    "{width}: {row:?}"
+                );
+                assert!(
+                    row.is_empty() || width < 2 || row.ends_with("\x1b[0m"),
+                    "{row:?}"
+                );
+            }
+        }
+    };
+
+    browser.toggle_help();
+    assert_fits(&browser);
+    browser.begin_filter();
+    assert_fits(&browser);
+    browser.toggle_help();
+    assert_fits(&browser);
+}
+
+#[test]
+fn browser_help_reflects_configured_keys() {
+    let browser = BrowserState::for_test(Vec::new(), 24);
+    let keybindings = serde_yaml::from_str::<crate::keymap::Keybindings>(
+        "browser: {down: ctrl+n, up: ctrl+p, refresh: f5, toggle_ignored: [], quit: [q, ctrl+q]}",
+    )
+    .unwrap();
+
+    assert_eq!(
+        browser_mini_help(&browser, &keybindings.browser, 120, OutputStyle::Disabled),
+        "   h/l ←/→ page • / find • f5 refresh • e edit • q/ctrl+q quit • ? more"
+    );
+    let help = browser_full_help(&browser, &keybindings.browser, OutputStyle::Disabled).join("\n");
+    assert!(help.contains("ctrl+n/ctrl+p  choose"), "{help}");
+    assert!(!help.contains("ignored"), "{help}");
 }
 
 #[test]
