@@ -26,6 +26,7 @@ Theme files require a nonempty `name`. `description` is optional; `extends` name
 | `todo` | `checked`, `unchecked` | Task-list state colors. |
 | `syntax` | `keyword`, `string`, `comment`, `number`, `operator`, `function`, `variable`, `type_name` | Syntax highlighting roles. |
 | `inline_style` | `emphasis`, `strong`, `strong_emphasis`, `code`, `strikethrough`, `highlight` | Per-element decoration attributes, documented below. |
+| `browser` | See the browser palette below. | File selection, filtering, help and errors. |
 | `pager` | `transparent`, `title`, `help`, `file_name`, `progress`, `matches`, `selection`, `search`, `search_current` | Built-in pager palette, documented below. |
 
 ## Color formats and CLI paths
@@ -76,11 +77,32 @@ Every `inline_style` element accepts `backticks`, `bold`, `italic`, `underline` 
 
 <div data-mdv-preview="inline-style"></div>
 
+## Browser palette
+
+Set `browser` in a theme file or `custom_theme.browser` in `config.yaml` or a preset.
+Omitted fields inherit their colors. Set a field to `null` to clear its color or
+`reset` to request the terminal default. The palette respects `--color never`
+and `--color-depth`.
+
+| Field | Controls |
+|---|---|
+| `accent` | Selected path and marker, logo background, spinner, search prompt, active section and page dot. |
+| `logo` | MDV text in the logo. |
+| `file_name` | Unselected file paths, including underlined matches. |
+| `date` | Unselected timestamps, document count, loading and empty states, numeric page indicator. |
+| `selected_date` | Timestamp of the selected file. |
+| `filter_input` | Text typed after `Find:`. |
+| `help_key`, `help_label` | Shortcut keys and descriptions in the compact and expanded help. |
+| `separator` | Dividers, inactive page dots and the compact help ellipsis. |
+| `error_text`, `error_background` | Text and background of the ERROR badge. |
+
 ## Pager palette
 
-`pager.transparent: true` removes footer/help backgrounds.
+Each built-in theme defines a muted status bar palette. The default `terminal` theme uses shades of gray. Set `pager.transparent: true` to remove the status bar and Help panel backgrounds while keeping inherited text colors.
 
-- `title`, `help`, `file_name`, `progress` and `matches` color the corresponding footer/help roles.
+- `title` colors the MDV label. `file_name` colors the document name and messages.
+- `help` colors the Help hint and shortcut keys in the Help panel.
+- `progress` colors the percentage and source line number. `matches` colors the search direction and match counter.
 - `selection`, `search` and `search_current` each accept `text` and `background`.
 - Null highlight fields restore the automatic/default highlight.
 - `--color-depth` and `--color never` apply to this palette too.

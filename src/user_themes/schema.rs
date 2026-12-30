@@ -6,6 +6,7 @@ pub(crate) struct ThemeFile {
     pub name: String,
     pub description: Option<String>,
     pub extends: Option<String>,
+    pub(super) browser: Option<BrowserFile>,
     pub pager: Option<PagerFile>,
 
     pub text: Option<ColorYaml>,
@@ -80,6 +81,10 @@ impl ThemeFile {
                 .description
                 .clone()
                 .unwrap_or_else(|| base.description.clone()),
+            browser: self.browser.as_ref().map_or_else(
+                || base.browser.clone(),
+                |value| value.resolve(&base.browser),
+            ),
             pager: self
                 .pager
                 .as_ref()

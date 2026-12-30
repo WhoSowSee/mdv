@@ -87,6 +87,9 @@ custom_theme: null         # Nested YAML mapping of theme values, or a section:f
 # custom_theme:
 #   text: "#cdd6f4"
 #   h1: "#89b4fa"
+#   browser:
+#     accent: "#96b7e3"
+#     date: "#87877d"
 #   horizontal_rule: "#6c7086"
 #   math:
 #     text: blue
@@ -226,6 +229,10 @@ from_text: null            # Render starting from the first line that contains t
 #                  failure, danger, bug, example, quote
 # list: ordered, unordered
 # todo: checked, unchecked
+# browser: accent, file_name, date, selected_date, filter_input, logo,
+#          help_key, help_label, separator, error_text, error_background
+# Omitted browser colors inherit from the theme. Null clears a color.
+# Example: --custom-theme 'browser:accent=cyan;browser:help_key=white'
 # pager: transparent (true or false), title, help, file_name, progress, matches
 # pager:selection, pager:search, pager:search_current: text, background
 # Null pager highlight colors preserve the current automatic/default highlighting.

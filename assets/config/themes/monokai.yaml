@@ -1,13 +1,25 @@
 name: monokai
 description: Monokai color scheme
 extends: null
+browser:
+  accent: "#f290ae"
+  file_name: "#c9c9c4"
+  date: "#8d8e84"
+  selected_date: "#c1758d"
+  filter_input: "#d8b1ba"
+  logo: "#11161e"
+  help_key: "#acaea3"
+  help_label: "#898980"
+  separator: "#595b57"
+  error_text: "#fffdf5"
+  error_background: "#ed567a"
 pager:
   transparent: false
-  title: "#7d7d7d"
-  help: "#7d7d7d"
-  file_name: "#7d7d7d"
-  progress: "#5a5a5a"
-  matches: "#5a5a5a"
+  title: "#c99ba7"
+  help: "#acaea3"
+  file_name: "#bab9af"
+  progress: "#9f9f93"
+  matches: "#d8b1ba"
   selection:
     text: null
     background: null

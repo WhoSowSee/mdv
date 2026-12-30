@@ -47,10 +47,20 @@ Press `.` to toggle files excluded by Git ignore rules. Hidden paths, `.ignore` 
 
 ```sh
 mdv --theme nord docs/
+mdv -i --custom-theme 'browser:accent=cyan;browser:help_key=white'
 mdv --preset reader -i
 ```
 
-Themes also define the interactive interface palette. See [Themes](../themes/) and [Pager and editor](../pager/) for the next step.
+In `config.yaml`, customize the [browser colors](../theme-reference/) independently of the pager status bar. This example highlights the selected file in blue and uses light gray for the other timestamps.
+
+```yaml
+custom_theme:
+  browser:
+    accent: "#96b7e3"
+    date: "#a0a0a0"
+```
+
+In a [theme file](../themes/), put `browser` at the top level. The `browser` section in `keybindings.yaml` controls shortcuts.
 
 ## Keyboard and mouse controls
 

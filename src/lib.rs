@@ -197,7 +197,7 @@ fn build_help_document(
     output_style: OutputStyle,
     help: String,
 ) -> Result<pager::PagerDocument> {
-    let theme = renderer::terminal::pager_theme(config)?;
+    let theme = renderer::terminal::configured_theme(config)?.pager;
     Ok(pager::PagerDocument::new(help, output_style)
         .with_title("Help")
         .with_pager_theme(theme))

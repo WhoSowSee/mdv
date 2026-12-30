@@ -218,10 +218,11 @@ pub(super) const CUSTOM_THEME_LONG_HELP: &str = r#"Override colors of the select
 
 Format: <key>=<color>;<section>:<field>=<color>
 Use section:field for line_number, table, math, front_matter, code_block,
-callout, list, todo, pager, syntax, and inline text/background colors
+callout, list, todo, browser, pager, syntax, and inline text/background colors
 Inline sections: emphasis, strong, strong_emphasis, code, strikethrough, highlight
 The details guide color uses the root key details_border
 Callout palette entries use callout:palette:<type>=<color>
+Browser colors use browser:accent, browser:file_name or browser:help_key
 Pager highlights use pager:selection:text or pager:search_current:background
 Pager transparency uses pager:transparent=true|false
 

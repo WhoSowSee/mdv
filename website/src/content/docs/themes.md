@@ -28,6 +28,8 @@ Drop one or more `*.yaml`/`*.yml` files into `<config_dir>/themes/` to register 
 name: warm
 description: Warm red accent layered on top of monokai.
 extends: monokai
+browser:
+  accent: "#ffaa88"
 pager:
   transparent: true
 
@@ -49,7 +51,8 @@ Theme file basics:
 - `name` (required) - the value accepted by `--theme`.
 - `description` (optional) - shown in `mdv --theme-info`; inherits from the base theme.
 - `extends` (optional) - a built-in theme or a user theme loaded earlier in alphabetical order. Without it, missing fields inherit from `terminal`.
-- `pager` - footer colors, transparency, selection, and search highlighting in the built-in pager.
+- `browser` controls the document browser palette. The example changes only its accent.
+- `pager` - status bar colors, transparency, selection and search highlighting. The example above keeps the `monokai` status bar colors on a transparent background.
 - `inline_style` - inline Markdown decorations; colors belong to the corresponding color sections.
 
 Colors inherit per field.

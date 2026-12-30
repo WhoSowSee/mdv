@@ -1,13 +1,25 @@
 name: tokyonight
 description: Tokyonight color scheme
 extends: null
+browser:
+  accent: "#96b2fa"
+  file_name: "#c0c5d6"
+  date: "#8089a2"
+  selected_date: "#7990c9"
+  filter_input: "#b4c1e5"
+  logo: "#11161e"
+  help_key: "#a2aac1"
+  help_label: "#7c859d"
+  separator: "#515869"
+  error_text: "#fffdf5"
+  error_background: "#ed567a"
 pager:
   transparent: false
-  title: "#7d7d7d"
-  help: "#7d7d7d"
-  file_name: "#7d7d7d"
-  progress: "#5a5a5a"
-  matches: "#5a5a5a"
+  title: "#99a9d4"
+  help: "#a2aac1"
+  file_name: "#adb3c9"
+  progress: "#909ab5"
+  matches: "#b4c1e5"
   selection:
     text: null
     background: null

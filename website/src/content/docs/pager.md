@@ -18,6 +18,8 @@ A bare `--pager` uses `MDV_PAGER` when it is set, otherwise the default backend.
 mdv --pager=builtin README.md
 ```
 
+The status bar follows the document theme. This preview uses `catppuccin`. To change just the status bar colors, edit the [pager palette](../theme-reference/) in your theme.
+
 <div data-mdv-preview="builtin-pager"></div>
 
 ## Find your way around

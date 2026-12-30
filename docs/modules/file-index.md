@@ -146,7 +146,7 @@ Color schema and migration checks: [color.rs](../../src/config/tests/color.rs).
 | [screen/frame.rs](../../src/interactive/screen/frame.rs) | Buffered frames, synchronized row diffs, and cursor state. |
 | [screen/header.rs](../../src/interactive/screen/header.rs) | Header, filter, and pagination. |
 | [screen/help.rs](../../src/interactive/screen/help.rs) | Mini and full help. |
-| [screen/style.rs](../../src/interactive/screen/style.rs) | Styling, sanitization, and truncation. |
+| [screen/style.rs](../../src/interactive/screen/style.rs) | Browser palette conversion, sanitization, and truncation. |
 | [screen/time.rs](../../src/interactive/screen/time.rs) | Document timestamps. |
 | [screen/tests.rs](../../src/interactive/screen/tests.rs) | Screen-layout tests. |
 
@@ -213,6 +213,7 @@ Additional tests: [interactive_tests.rs](../../src/interactive_tests.rs).
 | [user_themes/colors.rs](../../src/user_themes/colors.rs) | Color parsing and omission/null states. |
 | [user_themes/groups.rs](../../src/user_themes/groups.rs) | Nested partial groups and inheritance. |
 | [user_themes/inline.rs](../../src/user_themes/inline.rs) | Inline foreground/background groups and inheritance. |
+| [user_themes/browser.rs](../../src/user_themes/browser.rs) | Partial browser palette and per-field inheritance. |
 | [user_themes/pager.rs](../../src/user_themes/pager.rs) | Partial pager palette and inherited fields. |
 | [user_themes/complete.rs](../../src/user_themes/complete.rs) | Required embedded fields and group construction. |
 | [user_themes/tests.rs](../../src/user_themes/tests.rs) | User-theme tests. |

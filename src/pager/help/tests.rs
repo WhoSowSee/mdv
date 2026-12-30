@@ -188,7 +188,7 @@ fn display_column(line: &str, text: &str) -> usize {
 fn help_colors_survive_layout_changes_and_theme_overrides() {
     for transparent in [false, true] {
         let themes = [
-            (theme(transparent), "38;2;125;125;125"),
+            (theme(transparent), "38;2;167;167;167"),
             (
                 crate::theme::PagerTheme {
                     help: Some(crate::theme::Color::Rgb {
@@ -240,7 +240,7 @@ fn toc_help_keeps_distinct_description_colors_when_wrapped() {
             .map(|line| line.render(width))
             .collect::<Vec<_>>()
             .join("\n");
-        assert_foreground(&rendered, "1–9", "38;2;125;125;125");
+        assert_foreground(&rendered, "1–9", "38;2;167;167;167");
         assert_foreground(&rendered, "select", "38;2;73;73;73");
         assert_foreground(&rendered, "scroll", "38;2;73;73;73");
     }

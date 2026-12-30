@@ -1,13 +1,25 @@
 name: terminal
 description: Terminal theme with standard colors
 extends: null
+browser:
+  accent: "#e2e2e2"
+  file_name: "#c2c2c4"
+  date: "#858686"
+  selected_date: "#b5b5b7"
+  filter_input: "#c8c8c8"
+  logo: "#11161e"
+  help_key: "#a7a7a7"
+  help_label: "#818282"
+  separator: "#555658"
+  error_text: "#fffdf5"
+  error_background: "#ed567a"
 pager:
   transparent: false
-  title: "#7d7d7d"
-  help: "#7d7d7d"
-  file_name: "#7d7d7d"
-  progress: "#5a5a5a"
-  matches: "#5a5a5a"
+  title: "#bcbcbc"
+  help: "#a7a7a7"
+  file_name: "#afafaf"
+  progress: "#969696"
+  matches: "#c8c8c8"
   selection:
     text: null
     background: null

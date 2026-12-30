@@ -29,6 +29,29 @@ pub(super) fn parse_with_structured_preset(
 }
 
 #[test]
+fn browser_overrides_merge_per_field_without_changing_pager_colors() {
+    let _environment = env_lock();
+    let config = parse_with_structured_preset(
+        "theme: nord\ncustom_theme: {browser: {accent: red, date: grey, file_name: blue}}\n",
+        "custom_theme: {browser: {accent: green, date: cyan}}\n",
+        &[
+            "--custom-theme",
+            "browser:accent=magenta;browser:separator=null",
+        ],
+    );
+    let theme = crate::renderer::terminal::configured_theme(&config).unwrap();
+    let base = crate::theme::ThemeManager::new();
+    let nord = base.get_theme("nord").unwrap();
+
+    assert_eq!(theme.browser.accent, Some(Color::Magenta));
+    assert_eq!(theme.browser.date, Some(Color::Cyan));
+    assert_eq!(theme.browser.file_name, Some(Color::Blue));
+    assert_eq!(theme.browser.separator, None);
+    assert_eq!(theme.browser.help_key, nord.browser.help_key);
+    assert_eq!(theme.pager.file_name, nord.pager.file_name);
+}
+
+#[test]
 fn structured_theme_overrides_load_from_config() {
     let _environment = env_lock();
     let config = parse_with_structured_preset(

@@ -6,6 +6,24 @@ pub(super) fn apply_section_override(
     field: &str,
     value: &str,
 ) -> Result<()> {
+    if section == "browser" {
+        let target = match field {
+            "accent" => &mut theme.browser.accent,
+            "file_name" => &mut theme.browser.file_name,
+            "date" => &mut theme.browser.date,
+            "selected_date" => &mut theme.browser.selected_date,
+            "filter_input" => &mut theme.browser.filter_input,
+            "logo" => &mut theme.browser.logo,
+            "help_key" => &mut theme.browser.help_key,
+            "help_label" => &mut theme.browser.help_label,
+            "separator" => &mut theme.browser.separator,
+            "error_text" => &mut theme.browser.error_text,
+            "error_background" => &mut theme.browser.error_background,
+            _ => bail!("Unknown key for custom theme: 'browser:{field}'."),
+        };
+        *target = parse_optional_color_spec(value)?;
+        return Ok(());
+    }
     if section == "pager" {
         return apply_pager_override(&mut theme.pager, field, value);
     }

@@ -1,13 +1,25 @@
 name: catppuccin
 description: Catppuccin color scheme
 extends: null
+browser:
+  accent: "#c6aeed"
+  file_name: "#c6c8d6"
+  date: "#84889a"
+  selected_date: "#9f8cbf"
+  filter_input: "#c8bddf"
+  logo: "#11161e"
+  help_key: "#a9abbd"
+  help_label: "#808495"
+  separator: "#545864"
+  error_text: "#fffdf5"
+  error_background: "#ed567a"
 pager:
   transparent: false
-  title: "#7d7d7d"
-  help: "#7d7d7d"
-  file_name: "#7d7d7d"
-  progress: "#5a5a5a"
-  matches: "#5a5a5a"
+  title: "#b6a9cf"
+  help: "#a9abbd"
+  file_name: "#b5b8c9"
+  progress: "#9599ac"
+  matches: "#c8bddf"
   selection:
     text: null
     background: null
