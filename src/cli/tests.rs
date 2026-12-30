@@ -1,5 +1,5 @@
 use super::*;
-use clap::{CommandFactory, Parser};
+use clap::CommandFactory;
 
 mod contract;
 mod parsing;

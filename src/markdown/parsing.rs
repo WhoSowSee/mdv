@@ -189,8 +189,8 @@ fn split_front_matter(source: &str) -> Result<SplitDocument<'_>> {
                 return Ok(without_front_matter(source));
             }
 
-            let value = serde_yaml::from_str(raw).map_err(front_matter_error)?;
-            let serde_yaml::Value::Mapping(properties) = value else {
+            let value = yaml_serde::from_str(raw).map_err(front_matter_error)?;
+            let yaml_serde::Value::Mapping(properties) = value else {
                 return Ok(without_front_matter(source));
             };
             let body_start = line_start + line.len();
@@ -222,7 +222,7 @@ fn line_content(line: &str) -> &str {
     line.strip_suffix('\r').unwrap_or(line)
 }
 
-fn front_matter_error(error: serde_yaml::Error) -> MdvError {
+fn front_matter_error(error: yaml_serde::Error) -> MdvError {
     let message = match error.location() {
         Some(location) => format!(
             "invalid YAML front matter at document line {}, column {}: {error}",

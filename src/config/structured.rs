@@ -1,6 +1,6 @@
 use serde::{Deserialize, Deserializer, de};
-use serde_yaml::Value;
 use std::collections::BTreeMap;
+use yaml_serde::Value;
 
 #[derive(Deserialize)]
 #[serde(untagged)]

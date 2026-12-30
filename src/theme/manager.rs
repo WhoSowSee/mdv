@@ -46,7 +46,7 @@ impl ThemeManager {
 
     pub fn load_theme_from_file(&mut self, path: &std::path::Path) -> Result<()> {
         let content = std::fs::read_to_string(path)?;
-        let theme: Theme = serde_yaml::from_str(&content)
+        let theme: Theme = yaml_serde::from_str(&content)
             .map_err(|e| MdvError::ThemeError(format!("Failed to parse YAML theme file: {}", e)))?;
 
         self.add_theme(theme);

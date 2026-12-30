@@ -1,20 +1,15 @@
-use super::{AppendStyle, CommandQueue, Hook, IoCommand, MinusError, PagerState, Write, display};
+use super::{AppendStyle, Hook, IoCommand, MinusError, PagerState, Write, display};
 #[cfg(feature = "search")]
 use super::{
-    Arc, Condvar, Mutex, Pager, apply_line_navigation_result, apply_search_result, line_navigation,
-    search, with_general_input_paused,
+    Arc, CommandQueue, Condvar, Mutex, Pager, apply_line_navigation_result, apply_search_result,
+    line_navigation, search, with_general_input_paused,
 };
 
-#[cfg_attr(
-    not(feature = "search"),
-    allow(unused_variables),
-    allow(clippy::needless_pass_by_ref_mut)
-)]
 pub fn handle_io_command(
     internal_command: IoCommand,
     out: &mut impl Write,
     p: &mut PagerState,
-    command_queue: &mut CommandQueue,
+    #[cfg(feature = "search")] command_queue: &mut CommandQueue,
     #[cfg(feature = "search")] pager: &Pager,
     #[cfg(feature = "search")] user_input_active: &Arc<(Mutex<bool>, Condvar)>,
 ) -> Result<(), MinusError> {

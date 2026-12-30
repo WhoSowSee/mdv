@@ -21,7 +21,6 @@ use parking_lot::Mutex;
 use std::{
     borrow::Cow,
     collections::hash_map::RandomState,
-    convert::TryInto,
     io::stdout,
     sync::{Arc, atomic::AtomicBool},
 };

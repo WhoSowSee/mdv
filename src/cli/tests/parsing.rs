@@ -121,10 +121,10 @@ fn link_overflow_accepts_only_canonical_tablecut() {
     assert!(Cli::try_parse_from(["mdv", "-l", "table-cut"]).is_err());
 
     assert!(matches!(
-        serde_yaml::from_str::<LinkTruncationStyle>("tablecut").expect("canonical tablecut value"),
+        yaml_serde::from_str::<LinkTruncationStyle>("tablecut").expect("canonical tablecut value"),
         LinkTruncationStyle::TableCut
     ));
-    assert!(serde_yaml::from_str::<LinkTruncationStyle>("table-cut").is_err());
+    assert!(yaml_serde::from_str::<LinkTruncationStyle>("table-cut").is_err());
 }
 
 #[test]

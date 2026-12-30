@@ -1,5 +1,4 @@
 use super::*;
-use tempfile::tempdir;
 
 #[test]
 fn braced_heading_text_survives_terminal_and_html_output() {

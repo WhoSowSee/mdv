@@ -94,6 +94,17 @@ fn front_matter_modes_render_expected_content() {
 }
 
 #[test]
+fn panel_resolves_aliases_to_tagged_scalars() {
+    let document = "---\nowner: &name !person Alice\nreviewers: [*name, Bob]\n---\n# Body\n";
+    let panel = stdout(
+        document,
+        &["--no-config", "--color", "never", "--front-matter", "panel"],
+    );
+    assert!(panel.contains("owner: Alice"));
+    assert!(panel.contains("reviewers: Alice · Bob"));
+}
+
+#[test]
 fn table_mode_renders_properties_as_two_columns() {
     let terminal = stdout(
         DOCUMENT,

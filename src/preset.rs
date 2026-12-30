@@ -1,10 +1,10 @@
 use crate::config::Config;
 use anyhow::{Context, Result, bail};
-use serde_yaml::{Mapping, Value};
 use std::collections::BTreeMap;
 use std::fmt::Write as _;
 use std::fs;
 use std::path::Path;
+use yaml_serde::{Mapping, Value};
 
 const PRESETS_DIR: &str = "presets";
 const BUILTIN_PRESETS: [(&str, &str); 4] = [
@@ -43,7 +43,7 @@ struct PresetFile {
 
 impl PresetFile {
     fn parse(contents: &str, source: &str) -> Result<Self> {
-        let Value::Mapping(mut settings) = serde_yaml::from_str(contents)
+        let Value::Mapping(mut settings) = yaml_serde::from_str(contents)
             .with_context(|| format!("Failed to parse YAML preset: {source}"))?
         else {
             bail!("Preset must be a YAML mapping: {source}");
@@ -51,7 +51,7 @@ impl PresetFile {
         let name = settings
             .remove(Value::String("name".to_string()))
             .with_context(|| format!("Preset is missing a non-empty 'name' field: {source}"))?;
-        let name = serde_yaml::from_value::<String>(name)
+        let name = yaml_serde::from_value::<String>(name)
             .with_context(|| format!("Preset 'name' must be a string: {source}"))?;
         let name = name.trim().to_string();
         if name.is_empty() {
@@ -64,7 +64,7 @@ impl PresetFile {
     }
 
     fn merged_with(&self, config: &Config, source: &str) -> Result<Config> {
-        let Value::Mapping(mut merged) = serde_yaml::to_value(config)
+        let Value::Mapping(mut merged) = yaml_serde::to_value(config)
             .with_context(|| format!("Failed to serialize configuration for preset: {source}"))?
         else {
             bail!("Failed to serialize configuration for preset: {source}");
@@ -80,7 +80,7 @@ impl PresetFile {
             merged.insert(key.clone(), value.clone());
         }
 
-        serde_yaml::from_value(Value::Mapping(merged))
+        yaml_serde::from_value(Value::Mapping(merged))
             .with_context(|| format!("Failed to parse preset settings: {source}"))
     }
 

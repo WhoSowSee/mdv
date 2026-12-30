@@ -1,6 +1,5 @@
 use super::super::discovery::DocumentEntry;
 use super::*;
-use crate::terminal::OutputStyle;
 
 #[test]
 fn pagination_dots_are_adjacent() {
@@ -343,7 +342,7 @@ fn mini_help_reflects_the_ignored_file_mode() {
 
 #[test]
 fn help_rows_never_exceed_the_terminal_width() {
-    let keybindings = serde_yaml::from_str::<crate::keymap::Keybindings>(
+    let keybindings = yaml_serde::from_str::<crate::keymap::Keybindings>(
         "browser: {down: ctrl+alt+shift+f12, first: ctrl+alt+shift+f11}",
     )
     .unwrap();
@@ -385,7 +384,7 @@ fn help_rows_never_exceed_the_terminal_width() {
 #[test]
 fn browser_help_reflects_configured_keys() {
     let browser = BrowserState::for_test(Vec::new(), 24);
-    let keybindings = serde_yaml::from_str::<crate::keymap::Keybindings>(
+    let keybindings = yaml_serde::from_str::<crate::keymap::Keybindings>(
         "browser: {down: ctrl+n, up: ctrl+p, refresh: f5, toggle_ignored: [], quit: [q, ctrl+q]}",
     )
     .unwrap();

@@ -1,5 +1,4 @@
 use super::*;
-use crate::config::Config;
 use pulldown_cmark::HeadingLevel;
 
 #[test]

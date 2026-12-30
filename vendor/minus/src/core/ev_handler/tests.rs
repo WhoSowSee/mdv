@@ -33,6 +33,7 @@ fn pager_with_active_search() -> PagerState {
 mod data;
 #[path = "tests/prompt.rs"]
 mod prompt;
+#[cfg(feature = "search")]
 #[path = "tests/search.rs"]
 mod search;
 #[path = "tests/selection.rs"]

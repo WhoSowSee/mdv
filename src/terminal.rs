@@ -176,7 +176,6 @@ pub fn calculate_luminosity(r: u8, g: u8, b: u8) -> f64 {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crossterm::style::Color;
 
     #[test]
     fn test_ansi_style() {

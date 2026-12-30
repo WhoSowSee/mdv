@@ -263,7 +263,7 @@ fn assert_foreground(rendered: &str, text: &str, expected: &str) {
 }
 
 fn panel_text(keybindings: &str, width: usize) -> String {
-    let keybindings = serde_yaml::from_str::<crate::keymap::Keybindings>(keybindings).unwrap();
+    let keybindings = yaml_serde::from_str::<crate::keymap::Keybindings>(keybindings).unwrap();
     HelpPanel::new(
         PagerCapabilities {
             editor_enabled: true,
@@ -310,7 +310,7 @@ fn long_keys_widen_help_columns_without_hiding_descriptions() {
 
 #[test]
 fn toc_help_omits_disabled_actions() {
-    let keybindings = serde_yaml::from_str::<crate::keymap::Keybindings>(
+    let keybindings = yaml_serde::from_str::<crate::keymap::Keybindings>(
         "pager: {toc_next_entry: [], toc_previous_entry: [], toggle_help: f1}",
     )
     .unwrap();

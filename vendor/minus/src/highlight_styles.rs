@@ -38,6 +38,7 @@ pub struct HighlightStyles {
     pub search_current: HighlightColors,
 }
 
+#[cfg(feature = "search")]
 impl HighlightStyles {
     pub(crate) const fn search_colors(self, current: bool) -> HighlightColors {
         if current {

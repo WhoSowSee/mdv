@@ -1,4 +1,4 @@
-use super::schema::{SyntaxFile, ThemeFile};
+use super::schema::SyntaxFile;
 use super::*;
 
 impl SyntaxFile {

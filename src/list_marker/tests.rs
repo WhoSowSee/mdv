@@ -1,5 +1,4 @@
 use super::*;
-use crate::theme::Color;
 
 #[test]
 fn list_style_uses_large_nerd_font_icons_by_default() {
