@@ -25,7 +25,7 @@ pub(super) fn document_time(modified: SystemTime, now: SystemTime) -> Result<Str
 }
 
 pub(super) fn format_local_timestamp(modified: SystemTime) -> Result<String> {
-    let timestamp = jiff::Zoned::try_from(modified)
+    let timestamp = jiff::ZonedDateTime::try_from(modified)
         .context("document modification time is outside the supported range")?;
     Ok(timestamp.strftime("%d %b %Y %H:%M %Z").to_string())
 }

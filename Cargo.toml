@@ -36,9 +36,9 @@ name = "integration"
 path = "tests/integration.rs"
 
 [dependencies]
-clap = { version = "4.6.7", features = ["derive", "color"] }
-pulldown-cmark = { version = "0.13.5", default-features = false, features = ["html", "simd"] }
-serde = { version = "1.0.229", features = ["derive"] }
+clap = { version = "4.6.10", features = ["derive", "color"] }
+pulldown-cmark = { version = "0.13.6", default-features = false, features = ["html", "simd"] }
+serde = { version = "1.0.230", features = ["derive"] }
 serde_yaml = "0.9.34"
 syntect = { version = "5.3.0", default-features = false, features = [
     "default-syntaxes",
@@ -51,22 +51,22 @@ crossterm = { version = "0.29.0", default-features = false, features = [
     "events",
     "windows",
 ] }
-jiff = "0.2.38"
-anyhow = "1.0.104"
-thiserror = "2.0.21"
-regex = "1.13.1"
+jiff = "1.1.1"
+anyhow = "1.0.105"
+thiserror = "2.0.27"
+regex = "1.13.2"
 dirs = "7.0.0"
-notify = "8.2.1"
+notify = "9.0.1"
 unicode-width = "0.2.3"
-unicode-segmentation = { version = "1.13.3", default-features = false }
-log = "0.4.34"
-env_logger = "0.11.11"
+unicode-segmentation = { version = "1.14.0", default-features = false }
+log = "0.4.35"
+env_logger = "0.11.13"
 comfy-table = { version = "8.0.1", default-features = false, features = ["custom_styling"] }
 minus = { package = "mdv-minus", path = "vendor/minus", version = "6.2.0", features = ["dynamic_output", "search"] }
 arboard = { version = "3.7.0", default-features = false }
 scraper = { version = "0.29.0", default-features = false }
 ego-tree = "0.11.1"
-ignore = "0.4.34"
+ignore = "0.4.35"
 fuzzy-matcher = "0.3.7"
 unicode-normalization = "0.1.26"
 
@@ -75,7 +75,7 @@ winsplit = "0.1.0"
 
 [target.'cfg(not(windows))'.dependencies]
 shell-words = "1.1.1"
-libc = "0.2.191"
+libc = "0.2.192"
 
 [target.'cfg(unix)'.dependencies]
 terminfo = "0.9.0"
