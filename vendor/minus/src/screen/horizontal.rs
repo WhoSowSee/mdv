@@ -12,7 +12,7 @@ pub(super) fn line_width(line: &str) -> usize {
         .sum()
 }
 
-pub fn horizontal_scroll_view(
+pub(crate) fn horizontal_scroll_view(
     line: &str,
     columns: usize,
     left: usize,

@@ -25,7 +25,7 @@ pub(super) struct Opening {
 }
 
 impl Opening {
-    pub fn may_occur_in(line: &str) -> bool {
+    pub(super) fn may_occur_in(line: &str) -> bool {
         ["!!!", "???", "///", ":::"]
             .iter()
             .any(|marker| line.contains(marker))
@@ -33,7 +33,7 @@ impl Opening {
             || (line.contains('{') && (line.contains("```") || line.contains("~~~")))
     }
 
-    pub fn parse(line: &str) -> Option<Self> {
+    pub(super) fn parse(line: &str) -> Option<Self> {
         let line = line.trim_end();
         if let Some(rest) = line
             .strip_prefix("{%")

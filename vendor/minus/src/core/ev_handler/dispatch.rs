@@ -13,7 +13,7 @@ use super::{
 #[allow(clippy::too_many_lines)]
 // Deprecated input variants remain accepted for compatibility.
 #[allow(deprecated)]
-pub fn handle_event(
+pub(crate) fn handle_event(
     ev: Command,
     p: &mut PagerState,
     command_queue: &mut CommandQueue,

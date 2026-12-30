@@ -26,7 +26,7 @@ fn load_embedded_syntax_set() -> Result<Arc<SyntaxSet>> {
 }
 
 /// Load the embedded syntax set, optionally extended with user syntaxes.
-pub fn load_full_syntax_set(syntaxes_dir: Option<&Path>) -> Result<Arc<SyntaxSet>> {
+pub(super) fn load_full_syntax_set(syntaxes_dir: Option<&Path>) -> Result<Arc<SyntaxSet>> {
     let Some(syntaxes_dir) = syntaxes_dir else {
         return load_embedded_syntax_set();
     };

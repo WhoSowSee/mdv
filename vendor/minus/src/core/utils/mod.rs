@@ -1,13 +1,24 @@
-pub mod display;
-pub mod term;
+pub(crate) mod display;
+pub(crate) mod term;
 
-pub const fn digits(num: usize) -> usize {
+pub(crate) const fn digits(num: usize) -> usize {
     (if num == 0 { 0 } else { num.ilog10() as usize }) + 1
 }
 
+#[cfg_attr(
+    not(feature = "search"),
+    expect(
+        unreachable_pub,
+        reason = "Only IncrementalSearchOpts exposes this type"
+    )
+)]
 #[derive(Debug)]
 pub struct LinesRowMap(Vec<usize>);
 
+#[cfg_attr(
+    not(feature = "search"),
+    expect(unreachable_pub, reason = "Search callbacks can use these methods")
+)]
 impl LinesRowMap {
     pub const fn new() -> Self {
         Self(Vec::new())

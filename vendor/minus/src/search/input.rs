@@ -301,7 +301,7 @@ pub(super) fn open_search_input<'a>(
     Ok(search_opts)
 }
 
-pub fn fetch_input(
+pub(crate) fn fetch_input(
     out: &mut impl std::io::Write,
     ps: &PagerState,
     mode: SearchMode,

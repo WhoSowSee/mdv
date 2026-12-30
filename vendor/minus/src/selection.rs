@@ -5,7 +5,7 @@ use unicode_width::UnicodeWidthStr;
 
 const RESET: &str = "\x1b[0m";
 
-pub fn char_index_at_display_column(line: &str, target_column: usize) -> usize {
+pub(crate) fn char_index_at_display_column(line: &str, target_column: usize) -> usize {
     let mut display_column: usize = 0;
 
     for (byte_index, grapheme) in line.grapheme_indices(true) {
@@ -19,7 +19,7 @@ pub fn char_index_at_display_column(line: &str, target_column: usize) -> usize {
     line.chars().count()
 }
 
-pub fn grapheme_end_char_index(line: &str, char_index: usize) -> usize {
+pub(crate) fn grapheme_end_char_index(line: &str, char_index: usize) -> usize {
     let visible = strip_ansi(line);
     let mut grapheme_start = 0;
 
@@ -34,7 +34,7 @@ pub fn grapheme_end_char_index(line: &str, char_index: usize) -> usize {
     grapheme_start
 }
 
-pub fn highlight_visible_range(
+pub(crate) fn highlight_visible_range(
     line: Cow<'_, str>,
     start: usize,
     end: usize,
@@ -114,7 +114,7 @@ fn restore_original_style(out: &mut String, sgr_history: &str) {
     out.push_str(sgr_history);
 }
 
-pub fn strip_ansi(line: &str) -> Cow<'_, str> {
+pub(crate) fn strip_ansi(line: &str) -> Cow<'_, str> {
     if !line.as_bytes().contains(&b'\x1b') {
         return Cow::Borrowed(line);
     }
@@ -135,7 +135,7 @@ pub fn strip_ansi(line: &str) -> Cow<'_, str> {
     Cow::Owned(visible)
 }
 
-pub fn ansi_sequence_end(bytes: &[u8], start: usize) -> Option<(usize, bool)> {
+pub(crate) fn ansi_sequence_end(bytes: &[u8], start: usize) -> Option<(usize, bool)> {
     if bytes.get(start) != Some(&b'\x1b') {
         return None;
     }

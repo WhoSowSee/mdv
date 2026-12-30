@@ -24,14 +24,14 @@ pub(super) fn row_matches<'a>(
     })
 }
 
-pub fn search_ranges(line: &str, query: &Regex) -> Vec<SearchRange> {
+pub(crate) fn search_ranges(line: &str, query: &Regex) -> Vec<SearchRange> {
     let text = ANSI_REGEX.replace_all(line, "");
     row_matches(&text, query, 0)
         .map(|(_, _, range)| range)
         .collect()
 }
 
-pub fn index_matches(
+pub(crate) fn index_matches(
     lines: &[String],
     query: &Regex,
     prefix: usize,

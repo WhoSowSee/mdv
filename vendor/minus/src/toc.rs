@@ -20,7 +20,7 @@ pub struct TocEntry {
 }
 
 #[derive(Default)]
-pub struct TocState {
+pub(crate) struct TocState {
     visible: bool,
     offset: usize,
     manual_scroll: bool,

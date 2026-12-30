@@ -2,7 +2,7 @@
 
 use crate::cli::CheckboxShape;
 
-pub fn default_icon(shape: CheckboxShape, state: char) -> Option<char> {
+pub(crate) fn default_icon(shape: CheckboxShape, state: char) -> Option<char> {
     let codepoint = match shape {
         CheckboxShape::Square => square_icon(state)?,
         CheckboxShape::Circle => circle_icon(state)?,

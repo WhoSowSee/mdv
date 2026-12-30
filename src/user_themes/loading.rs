@@ -3,7 +3,7 @@ use super::*;
 /// Load every `*.yaml`/`*.yml` file from `<config_dir>/themes/`. Files are
 /// processed in lexical order, so a later file can `extends:` any earlier
 /// one. Parse and resolution errors are logged and skipped, not propagated.
-pub fn load_user_themes(config_dir: &Path, manager: &ThemeManager) -> Result<Vec<Theme>> {
+pub(crate) fn load_user_themes(config_dir: &Path, manager: &ThemeManager) -> Result<Vec<Theme>> {
     let themes_dir = config_dir.join(THEMES_DIR);
 
     if !themes_dir.exists() {

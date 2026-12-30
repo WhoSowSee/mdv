@@ -4,7 +4,7 @@ use crate::{Pager, error::MinusError};
 
 /// Controls whether static content that fits on screen opens an interactive pager.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
-pub enum OverflowPolicy {
+pub(crate) enum OverflowPolicy {
     PageOnOverflow,
     AlwaysPage,
 }

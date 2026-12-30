@@ -4,7 +4,7 @@ mod deferred;
 mod input;
 
 pub use deferred::SourceViewRenderer;
-pub use input::{LineInputResult, fetch_line_number};
+pub(crate) use input::{LineInputResult, fetch_line_number};
 
 /// Source-line maps and optional alternate source-numbered pager content.
 #[derive(Clone, Debug, Eq, PartialEq)]
@@ -25,7 +25,7 @@ enum SourceView {
     },
 }
 
-pub struct LineNavigationSession {
+pub(crate) struct LineNavigationSession {
     original_upper_mark: usize,
     original_left_mark: usize,
     target: Option<usize>,

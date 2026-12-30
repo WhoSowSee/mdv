@@ -206,7 +206,7 @@ pub(crate) struct EditorCommand {
 }
 
 impl EditorCommand {
-    pub fn from_env() -> Result<Option<Self>> {
+    pub(crate) fn from_env() -> Result<Option<Self>> {
         let read = |key| {
             std::env::var_os(key)
                 .map(|value| unicode_environment_value(key, value))
@@ -250,7 +250,7 @@ impl EditorCommand {
         }))
     }
 
-    pub fn open(&self, path: &Path) -> std::io::Result<()> {
+    pub(crate) fn open(&self, path: &Path) -> std::io::Result<()> {
         let mut command = Command::new(&self.program);
         command
             .args(&self.args)

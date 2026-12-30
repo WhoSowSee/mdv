@@ -2,7 +2,7 @@ use crate::{LineNumbers, PagerState};
 use std::sync::Arc;
 
 mod style;
-pub use style::write_prompt_color;
+pub(crate) use style::write_prompt_color;
 pub use style::{PromptAttribute, PromptColor, PromptStyle};
 use unicode_segmentation::UnicodeSegmentation;
 use unicode_width::UnicodeWidthStr;
@@ -304,7 +304,7 @@ impl PromptLine {
     }
 }
 
-pub fn validate_single_line(text: &str) -> Result<(), PromptError> {
+pub(crate) fn validate_single_line(text: &str) -> Result<(), PromptError> {
     if text.contains(['\n', '\r']) {
         Err(PromptError::MultilineText)
     } else {

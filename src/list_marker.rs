@@ -214,7 +214,7 @@ impl From<UniformListMarker> for String {
 }
 
 #[derive(Debug, Clone, PartialEq)]
-pub struct ListMarkerOverride {
+pub(crate) struct ListMarkerOverride {
     pub icon: Option<String>,
     pub color: Option<Color>,
 }
@@ -257,7 +257,7 @@ impl ListMarkerOverride {
 }
 
 #[derive(Debug, Default, Clone)]
-pub struct ListMarkerConfig {
+pub(crate) struct ListMarkerConfig {
     pub style: Option<PrettyListStyle>,
     pub uniform: Option<UniformListMarker>,
     pub overrides: HashMap<usize, ListMarkerOverride>,
@@ -269,7 +269,7 @@ impl ListMarkerConfig {
     /// Returns `None` when no override is active and the default `"- "` should
     /// be used. The returned tuple is `(icon, color)` where `icon` falls back
     /// to the built-in pretty-list glyph when only a color override is set.
-    pub fn resolve(&self, level: usize) -> Option<(String, Option<Color>)> {
+    pub(crate) fn resolve(&self, level: usize) -> Option<(String, Option<Color>)> {
         let style = self.style?;
         let override_entry = self.overrides.get(&level);
         let override_icon = override_entry.and_then(|e| e.icon.clone());
@@ -284,7 +284,7 @@ impl ListMarkerConfig {
 
     /// Parse the `--custom-list` string into a list of `(level, override)` pairs.
     /// Returns the parsed map. Multiple entries for the same level are rejected.
-    pub fn parse_custom_list(input: &str) -> Result<HashMap<usize, ListMarkerOverride>> {
+    pub(crate) fn parse_custom_list(input: &str) -> Result<HashMap<usize, ListMarkerOverride>> {
         let mut out = HashMap::new();
         for entry in input
             .split(';')

@@ -5,7 +5,7 @@ use super::{
     line_navigation, search, with_general_input_paused,
 };
 
-pub fn handle_io_command(
+pub(in crate::minus_core) fn handle_io_command(
     internal_command: IoCommand,
     out: &mut impl Write,
     p: &mut PagerState,

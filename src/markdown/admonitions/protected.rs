@@ -9,7 +9,7 @@ pub(super) struct ProtectedLines {
 }
 
 impl ProtectedLines {
-    pub fn new(lines: &[Line]) -> Self {
+    pub(super) fn new(lines: &[Line]) -> Self {
         let source = lines
             .iter()
             .map(|line| line.text.as_str())
@@ -62,11 +62,11 @@ impl ProtectedLines {
         }
     }
 
-    pub fn end_at(&self, line: usize) -> Option<usize> {
+    pub(super) fn end_at(&self, line: usize) -> Option<usize> {
         self.ends[line]
     }
 
-    pub fn boundary_end_at(&self, line: usize) -> Option<usize> {
+    pub(super) fn boundary_end_at(&self, line: usize) -> Option<usize> {
         self.boundary_ends[line]
     }
 }
