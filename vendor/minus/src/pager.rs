@@ -302,6 +302,7 @@ mod tests {
         *RUNMODE.lock() = RunMode::Uninitialized;
 
         let pager = Pager::new();
+        pager.remove_hook(Hook::PostPagerExit, 1).unwrap();
         pager.follow_output(true).unwrap();
 
         let pager2 = pager.clone();

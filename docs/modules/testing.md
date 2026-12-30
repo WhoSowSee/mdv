@@ -6,28 +6,34 @@ Unit tests protect local contracts. The integration harness in
 
 ## Commands
 
-Run the standard checks from the repository root:
+The root package `mdv` and [`mdv-minus`](../../vendor/minus) share one `Cargo.lock`
+and `target/`. At the root, `cargo build` and `cargo test` select `mdv` by default.
+Run `just check` or the following commands to check both packages and build mdv.
 
 ```sh
 cargo fmt --all -- --check
-cargo clippy --locked --all-targets -- -D warnings
-cargo test --locked
+cargo clippy --locked --workspace --all-targets -- -D warnings
+cargo test --locked --workspace
 cargo build --release --locked
 ```
 
-The vendored pager is a separate package, outside the workspace. Its checks are:
+To check the pager alone with the features used by mdv, run `just check-pager` or
+the following commands.
 
 ```sh
-cargo fmt --manifest-path vendor/minus/Cargo.toml --all -- --check
-cargo clippy --manifest-path vendor/minus/Cargo.toml --locked --lib --features dynamic_output,search -- -D warnings
-cargo test --manifest-path vendor/minus/Cargo.toml --locked --lib --features dynamic_output,search
+cargo fmt -p mdv-minus -- --check
+cargo clippy --locked -p mdv-minus --lib --features dynamic_output,search -- -D warnings
+cargo test --locked -p mdv-minus --lib --features dynamic_output,search
 ```
 
-For changes affecting pager features or examples, also run:
+For changes affecting pager features or examples, also check these combinations
+separately so mdv's dependencies cannot enable missing features.
 
 ```sh
-cargo clippy --manifest-path vendor/minus/Cargo.toml --locked --all-targets --all-features -- -D warnings
-cargo test --manifest-path vendor/minus/Cargo.toml --locked --all-features
+cargo test --locked -p mdv-minus --lib --features static_output
+cargo test --locked -p mdv-minus --lib --features static_output,search
+cargo clippy --locked -p mdv-minus --all-targets --all-features -- -D warnings
+cargo test --locked -p mdv-minus --all-features
 ```
 
 Run release and packaging helper tests with Python 3.11 or newer:
@@ -41,13 +47,13 @@ release-note tests. The [CI workflow](../../.github/workflows/ci.yml) tests Rust
 Linux, Windows, and macOS; [package installation checks](ci-release.md#rpm-and-arch-linux-packages)
 run in Linux containers.
 
-The optional [justfile](../../justfile) requires just 1.56.0 or newer. `just check` runs
-the root Rust checks, `just check-pager` checks the pager, and `just check-all` adds
-justfile and Debian-validator checks. `just fmt` formats both crates and the justfile.
+The optional [justfile](../../justfile) requires just 1.56.0 or newer. `just check-all`
+adds justfile and Debian-validator checks to `just check`. `just fmt` formats both crates and the justfile.
 Windows recipes require PowerShell 7.4 or newer (`pwsh.exe` on `PATH`).
 
-`just check-package` runs `cargo publish --dry-run --locked`. It needs a clean checkout,
-registry access, and a published pager version matching the root requirement; see
+Use `cargo package --locked --workspace` to verify both local packages together.
+`just check-package` runs `cargo publish --dry-run --locked` for mdv. It needs a clean checkout,
+registry access, and a published pager version matching the root requirement. See
 [release verification](ci-release.md#release-notes-and-verification).
 
 ## Test isolation

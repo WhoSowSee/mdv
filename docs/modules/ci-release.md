@@ -25,10 +25,9 @@ and pushes to `main`:
 | `Test (windows-latest)` | mdv and pager tests. |
 | `Test (macos-latest)` | mdv and pager tests. |
 
-CI uses committed lockfiles and read-only repository permissions. The vendored
-pager is a path dependency outside the workspace; its checks use
-`vendor/minus/Cargo.toml` with `dynamic_output,search`. Test jobs run independently
-on all three operating systems. CI does not publish packages.
+CI uses the root `Cargo.lock` and caches the shared `target/` directory.
+`cargo test --locked --workspace` enables the pager's `dynamic_output` and `search` features through mdv.
+CI uses read-only repository permissions and does not publish packages.
 
 ## Build matrix
 
@@ -55,8 +54,9 @@ also verifies architecture with `lipo`. Cross jobs validate ELF architecture and
 packages without executing foreign binaries. Snap jobs install and run their
 packages; Nix jobs evaluate, build, and run the native package.
 
-The `package` job checks formatting, Clippy, all Python helpers, the vendored
-pager, and `cargo publish --dry-run --locked`.
+The `package` job checks workspace formatting and Clippy, runs the Python helpers,
+tests `mdv-minus` separately with `dynamic_output,search`, and verifies mdv with
+`cargo publish --dry-run --locked`.
 
 ## Debian runtime dependencies
 
