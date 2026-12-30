@@ -1,24 +1,22 @@
 use super::{
-    AppendStyle, Cow, EOF_SCROLL_MARGIN_ROWS, LineNumbers, PagerState, PromptError, TryInto,
-    minus_core, screen,
+    AppendStyle, Cow, EOF_SCROLL_MARGIN_ROWS, LineNumbers, PagerState, PromptError, minus_core,
+    screen,
 };
 
 impl PagerState {
     pub(crate) fn content_columns(&self) -> usize {
-        self.cols.saturating_sub(self.content_left()).max(1)
+        let cols = self.cols;
+        #[cfg(feature = "search")]
+        let cols = cols.saturating_sub(self.content_left());
+        cols.max(1)
     }
 
+    #[cfg(feature = "search")]
     pub(crate) fn content_left(&self) -> usize {
-        #[cfg(feature = "search")]
         if self.toc_visible() && self.cols >= 72 {
             return self.toc_width();
         }
         0
-    }
-
-    #[cfg(not(feature = "search"))]
-    pub(crate) const fn toc_visible(&self) -> bool {
-        false
     }
 
     pub(crate) fn reformat_display(&mut self) -> Result<(), PromptError> {

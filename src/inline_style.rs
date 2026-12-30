@@ -339,7 +339,7 @@ mod tests {
     #[test]
     fn partial_yaml_keeps_semantic_defaults() {
         let styles: InlineStyleSet =
-            serde_yaml::from_str("emphasis:\n  underline: true\ncode:\n  backticks: false\n")
+            yaml_serde::from_str("emphasis:\n  underline: true\ncode:\n  backticks: false\n")
                 .unwrap();
 
         assert!(styles.emphasis.italic);

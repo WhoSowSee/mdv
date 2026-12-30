@@ -169,7 +169,7 @@ impl ThemeFile {
 }
 
 pub(crate) fn parse_embedded_theme(expected_name: &str, source: &str) -> Result<Theme> {
-    let file: ThemeFile = serde_yaml::from_str(source)
+    let file: ThemeFile = yaml_serde::from_str(source)
         .with_context(|| format!("Failed to parse embedded theme '{expected_name}'"))?;
     if file.name != expected_name {
         bail!(

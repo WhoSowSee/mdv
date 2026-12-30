@@ -18,7 +18,7 @@ use regex::Regex;
 use std::borrow::Cow;
 #[cfg(test)]
 use std::fmt;
-use std::{convert::TryInto, io::Write, sync::LazyLock, time::Duration};
+use std::{io::Write, sync::LazyLock, time::Duration};
 
 mod highlight;
 #[cfg(test)]

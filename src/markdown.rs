@@ -1,9 +1,9 @@
 use crate::config::Config;
 use anyhow::Result;
 use pulldown_cmark::{CodeBlockKind, CowStr, Event, Options, Parser, Tag, TagEnd};
-use serde_yaml::Mapping;
 use std::mem;
 use std::ops::Range;
+use yaml_serde::Mapping;
 
 mod raw_html;
 mod source_lines;

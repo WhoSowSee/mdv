@@ -1,6 +1,5 @@
 use super::*;
 
-#[cfg(feature = "search")]
 #[test]
 fn cancel_search_clears_highlights_but_keeps_the_query_for_reuse() {
     let mut ps = pager_with_active_search();
@@ -44,7 +43,6 @@ fn cancel_search_clears_highlights_but_keeps_the_query_for_reuse() {
     assert_eq!(search_opts.string, "pager");
 }
 
-#[cfg(feature = "search")]
 #[test]
 fn confirming_an_unedited_restored_query_uses_smart_case() {
     let mut ps = PagerState::new().unwrap();
@@ -66,7 +64,6 @@ fn confirming_an_unedited_restored_query_uses_smart_case() {
     assert_eq!(ps.search_state.search_mark, 2);
 }
 
-#[cfg(feature = "search")]
 #[test]
 fn manually_cleared_search_input_forgets_the_saved_query() {
     let mut ps = pager_with_active_search();
@@ -100,7 +97,6 @@ fn manually_cleared_search_input_forgets_the_saved_query() {
     assert_eq!(crate::search::SearchOpts::from(&ps).string, "");
 }
 
-#[cfg(feature = "search")]
 #[test]
 fn cancelled_search_input_preserves_the_new_draft() {
     let mut ps = pager_with_active_search();
@@ -131,7 +127,6 @@ fn cancelled_search_input_preserves_the_new_draft() {
     assert_eq!(crate::search::SearchOpts::from(&ps).string, "[draft");
 }
 
-#[cfg(feature = "search")]
 #[test]
 fn cancelled_search_input_keeps_incremental_preview_position() {
     let mut ps = pager_with_active_search();
@@ -159,7 +154,6 @@ fn cancelled_search_input_keeps_incremental_preview_position() {
     );
 }
 
-#[cfg(feature = "search")]
 #[test]
 fn empty_search_notification_is_dismissed_by_next_search() {
     let mut ps = PagerState::new().unwrap();
@@ -213,7 +207,6 @@ fn empty_search_notification_is_dismissed_by_next_search() {
     );
 }
 
-#[cfg(feature = "search")]
 #[test]
 fn missing_source_line_uses_the_standard_timed_notification() {
     let mut ps = PagerState::new().unwrap();
@@ -250,7 +243,6 @@ fn missing_source_line_uses_the_standard_timed_notification() {
     );
 }
 
-#[cfg(feature = "search")]
 #[test]
 fn exact_and_oversized_jumps_select_the_first_row_of_the_highest_line() {
     let mut ps = PagerState::new().unwrap();

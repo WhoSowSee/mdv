@@ -133,7 +133,7 @@ mod tests {
     fn sidebar_layouts_preserve_frames_numbering_and_cache() {
         let source = "# Title\n\n## First\n\nBody.\n\n### Child\n\n## Second\n\n> [!NOTE]\n> A long paragraph with several words that must wrap inside the callout frame when the contents panel reduces the document width.\n>\n> - Another long line inside the same callout that must retain both vertical borders.\n";
         let mut config: crate::config::Config =
-            serde_yaml::from_str("cols: 100\ncallout_style: pretty\n").unwrap();
+            yaml_serde::from_str("cols: 100\ncallout_style: pretty\n").unwrap();
         config.cols_from_cli = true;
         let mut document = crate::document::render_document(
             source,

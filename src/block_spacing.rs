@@ -267,12 +267,12 @@ mod tests {
 
     #[test]
     fn default_overrides_round_trip_through_yaml() {
-        let serialized = serde_yaml::to_string(&BlockSpacingOverrides::default())
+        let serialized = yaml_serde::to_string(&BlockSpacingOverrides::default())
             .expect("serialize default block spacing");
         assert_eq!(serialized, "null\n");
 
         let parsed: BlockSpacingOverrides =
-            serde_yaml::from_str(&serialized).expect("deserialize default block spacing");
+            yaml_serde::from_str(&serialized).expect("deserialize default block spacing");
 
         assert_eq!(parsed, BlockSpacingOverrides::default());
     }

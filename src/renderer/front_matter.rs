@@ -5,7 +5,7 @@ use crate::markdown::{FrontMatter, MarkdownProcessor, ParsedDocument};
 use crate::utils::escape_html_text;
 use anyhow::Result;
 use pulldown_cmark::{CodeBlockKind, CowStr, Event, Tag, TagEnd};
-use serde_yaml::{Mapping, Value};
+use yaml_serde::{Mapping, Value};
 
 impl TerminalRenderer {
     pub(crate) fn render_document(&self, document: ParsedDocument) -> Result<String> {
@@ -184,7 +184,7 @@ fn display_value(value: &Value) -> Result<String> {
 fn yaml_text(value: &Value) -> Result<String> {
     match scalar_text(value) {
         Some(value) => Ok(value),
-        None => Ok(serde_yaml::to_string(value)?
+        None => Ok(yaml_serde::to_string(value)?
             .split_whitespace()
             .collect::<Vec<_>>()
             .join(" ")),

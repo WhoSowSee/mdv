@@ -55,7 +55,7 @@ pub fn load_user_themes(config_dir: &Path, manager: &ThemeManager) -> Result<Vec
 fn load_one_theme(path: &Path, already_loaded: &[Theme], manager: &ThemeManager) -> Result<Theme> {
     let content = fs::read_to_string(path)
         .with_context(|| format!("Failed to read theme file: {}", path.display()))?;
-    let file: ThemeFile = serde_yaml::from_str(&content)
+    let file: ThemeFile = yaml_serde::from_str(&content)
         .with_context(|| format!("Failed to parse YAML theme file: {}", path.display()))?;
 
     if file.name.trim().is_empty() {

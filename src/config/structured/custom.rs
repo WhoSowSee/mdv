@@ -2,7 +2,7 @@ use super::{StringOrMap, reject_delimiters, scalar_to_string};
 use crate::config::custom_overrides::CustomSetting;
 use crate::theme::parse_color_value;
 use serde::{Deserialize, Deserializer, de};
-use serde_yaml::Value;
+use yaml_serde::Value;
 
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]

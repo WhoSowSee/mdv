@@ -3,7 +3,7 @@ use super::{
 };
 use crate::utils::display_width;
 use serde::{Deserialize, Deserializer, de};
-use serde_yaml::{Mapping, Value};
+use yaml_serde::{Mapping, Value};
 
 const MAX_SHOWN_WIDTH: usize = 8;
 

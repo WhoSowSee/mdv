@@ -166,14 +166,14 @@ impl Metadata {
             .map(|line| line.text.as_str())
             .collect::<Vec<_>>()
             .join("\n");
-        let Ok(serde_yaml::Value::Mapping(options)) = serde_yaml::from_str(&yaml) else {
+        let Ok(yaml_serde::Value::Mapping(options)) = yaml_serde::from_str(&yaml) else {
             return false;
         };
         for (key, value) in options {
             if let Some(key) = key.as_str() {
                 match value {
-                    serde_yaml::Value::String(value) => self.option(key, &value),
-                    serde_yaml::Value::Bool(value) => {
+                    yaml_serde::Value::String(value) => self.option(key, &value),
+                    yaml_serde::Value::Bool(value) => {
                         self.option(key, if value { "true" } else { "false" })
                     }
                     _ => {}

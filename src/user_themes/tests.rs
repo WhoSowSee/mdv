@@ -1,5 +1,4 @@
 use super::*;
-use std::fs;
 use tempfile::TempDir;
 
 #[test]
@@ -19,18 +18,18 @@ fn optional_background_inheritance_preserves_explicit_clears_and_resets() {
             .collect::<String>()
     };
     let parent: schema::ThemeFile =
-        serde_yaml::from_str(&format!("name: parent\n{}", assignments("red"))).unwrap();
+        yaml_serde::from_str(&format!("name: parent\n{}", assignments("red"))).unwrap();
     let mut parent = parent.resolve(&Theme::default());
     parent.pager.selection.background = Some(Color::Red);
     parent.pager.title = Some(Color::Blue);
     let child: ThemeFile =
-        serde_yaml::from_str("name: child\npager: {selection: {text: yellow}}\n").unwrap();
+        yaml_serde::from_str("name: child\npager: {selection: {text: yellow}}\n").unwrap();
     let child = child.resolve(&parent);
     assert_eq!(child.pager.title, Some(Color::Blue));
     assert_eq!(child.pager.selection.text, Some(Color::Yellow));
     assert_eq!(child.pager.selection.background, Some(Color::Red));
     let child: ThemeFile =
-        serde_yaml::from_str("name: child\npager: {title: null, selection: {background: null}}\n")
+        yaml_serde::from_str("name: child\npager: {title: null, selection: {background: null}}\n")
             .unwrap();
     let child = child.resolve(&parent);
     assert!(child.pager.title.is_none() && child.pager.selection.background.is_none());
@@ -46,7 +45,7 @@ fn optional_background_inheritance_preserves_explicit_clears_and_resets() {
             Some(Color::Reset),
         ),
     ] {
-        let child: schema::ThemeFile = serde_yaml::from_str(&yaml).unwrap();
+        let child: schema::ThemeFile = yaml_serde::from_str(&yaml).unwrap();
         let child = child.resolve(&parent);
         for color in [
             child.background,
@@ -128,7 +127,7 @@ fn removed_theme_fields_are_rejected() {
         "pager_status_bar_transparent",
     ] {
         let yaml = format!("name: legacy\n{field}: red\n");
-        let error = serde_yaml::from_str::<ThemeFile>(&yaml).unwrap_err();
+        let error = yaml_serde::from_str::<ThemeFile>(&yaml).unwrap_err();
         assert!(
             error
                 .to_string()
@@ -136,7 +135,7 @@ fn removed_theme_fields_are_rejected() {
             "{error}"
         );
     }
-    assert!(serde_yaml::from_str::<ThemeFile>("name: legacy\ncode: red\n").is_err());
+    assert!(yaml_serde::from_str::<ThemeFile>("name: legacy\ncode: red\n").is_err());
 }
 
 #[test]
@@ -193,10 +192,10 @@ fn user_theme_can_enable_transparent_pager_status_bar() {
 
     let loaded = load_user_themes(tmp.path(), &ThemeManager::new()).unwrap();
     assert_eq!(loaded.len(), 1);
-    let yaml = serde_yaml::to_value(&loaded[0]).unwrap();
+    let yaml = yaml_serde::to_value(&loaded[0]).unwrap();
     assert_eq!(
         yaml.get("pager").and_then(|pager| pager.get("transparent")),
-        Some(&serde_yaml::Value::Bool(true))
+        Some(&yaml_serde::Value::Bool(true))
     );
 }
 

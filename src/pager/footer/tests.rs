@@ -190,7 +190,7 @@ fn narrow_footer_never_exceeds_terminal_width() {
 #[test]
 fn footer_omits_disabled_help_and_outline_keys() {
     let footer_keys = |keybindings| {
-        let keybindings = serde_yaml::from_str::<crate::keymap::Keybindings>(keybindings).unwrap();
+        let keybindings = yaml_serde::from_str::<crate::keymap::Keybindings>(keybindings).unwrap();
         FooterKeys::new(&keybindings.pager)
     };
     let remapped = footer_keys("pager: {toggle_help: [f1, ctrl+g]}");

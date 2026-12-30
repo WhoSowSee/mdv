@@ -1,6 +1,6 @@
 use super::*;
 use crate::block_spacing::BlockElement;
-use crate::cli::{CalloutStyle, MathBlockStyle};
+use crate::cli::CalloutStyle;
 use crate::theme::{Color, Theme, apply_custom_code_theme, apply_custom_theme};
 
 pub(super) fn parse_with_structured_preset(

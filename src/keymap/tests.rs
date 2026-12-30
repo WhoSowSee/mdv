@@ -20,7 +20,7 @@ fn chords_normalize_terminal_differences() {
 }
 
 fn parse(yaml: &str) -> Result<Keybindings, String> {
-    serde_yaml::from_str(yaml).map_err(|error| error.to_string())
+    yaml_serde::from_str(yaml).map_err(|error| error.to_string())
 }
 
 fn chord(text: &str) -> KeyChord {
@@ -145,7 +145,7 @@ fn invalid_bindings_report_their_location() {
 
 #[test]
 fn template_lists_the_default_bindings() {
-    fn assert_defaults<A: KeyAction>(section: &serde_yaml::Value, keymap: &Keymap<A>) {
+    fn assert_defaults<A: KeyAction>(section: &yaml_serde::Value, keymap: &Keymap<A>) {
         let names = section
             .as_mapping()
             .unwrap()
@@ -173,7 +173,7 @@ fn template_lists_the_default_bindings() {
     assert!(parse(template).is_ok());
 
     let example = template.replace("\n  # ", "\n  ");
-    let sections = serde_yaml::from_str::<serde_yaml::Value>(&example).unwrap();
+    let sections = yaml_serde::from_str::<yaml_serde::Value>(&example).unwrap();
     let keybindings = parse(&example).unwrap();
 
     assert_defaults(&sections["pager"], &keybindings.pager);

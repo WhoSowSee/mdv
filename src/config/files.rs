@@ -182,7 +182,7 @@ fn load_yaml<T: serde::de::DeserializeOwned>(path: &Path, kind: &str) -> Result<
     let content = std::fs::read_to_string(path)
         .with_context(|| format!("Failed to read {kind} file: {}", path.display()))?;
 
-    serde_yaml::from_str(&content).map_err(|error| {
+    yaml_serde::from_str(&content).map_err(|error| {
         anyhow::Error::from(MdvError::ConfigParseError(format!(
             "Failed to parse YAML {kind} file {}: {error}",
             path.display()

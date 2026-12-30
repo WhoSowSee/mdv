@@ -1,7 +1,7 @@
 use super::*;
 use crate::terminal::OutputStyle;
 use crossterm::event::{Event, KeyCode, KeyEvent, KeyModifiers};
-use notify::{EventKind, event::CreateKind};
+use notify::event::CreateKind;
 use std::sync::atomic::AtomicUsize;
 use tempfile::TempDir;
 
@@ -98,7 +98,7 @@ fn minus_receives_only_bound_and_reserved_keys() {
 #[test]
 fn remapped_line_numbers_do_not_scroll() {
     let keybindings =
-        serde_yaml::from_str::<crate::keymap::Keybindings>("pager: {line_numbers: ctrl+n}")
+        yaml_serde::from_str::<crate::keymap::Keybindings>("pager: {line_numbers: ctrl+n}")
             .unwrap();
     let event = Event::Key(KeyEvent::new(KeyCode::Char('n'), KeyModifiers::CONTROL));
     let action = pager_action(&keybindings.pager, &event);

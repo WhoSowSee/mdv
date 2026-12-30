@@ -5,7 +5,7 @@ use crossterm::{
     terminal::{Clear, ClearType},
 };
 
-use std::{cmp::Ordering, convert::TryInto, fmt::Display, io::Write};
+use std::{cmp::Ordering, fmt::Display, io::Write};
 
 use super::term;
 use crate::{PagerState, error::MinusError};
@@ -31,7 +31,10 @@ pub fn draw_for_change(
     *new_upper_mark = (*new_upper_mark).min(ps.max_upper_mark());
     let new_lower_bound = new_upper_mark.saturating_add(writable_rows).min(line_count);
 
-    if ps.prompt_panel_rows() > 0 || ps.search_is_active() || ps.toc_visible() {
+    let redraw = ps.prompt_panel_rows() > 0;
+    #[cfg(feature = "search")]
+    let redraw = redraw || ps.search_is_active() || ps.toc_visible();
+    if redraw {
         if *new_upper_mark == ps.upper_mark {
             return Ok(());
         }

@@ -1,5 +1,4 @@
 use super::*;
-use crate::cli::ColorDepth;
 
 #[test]
 fn color_schema_is_strict_and_runtime_style_is_not_serialized() {
@@ -8,33 +7,33 @@ fn color_schema_is_strict_and_runtime_style_is_not_serialized() {
         ("always", ColorMode::Always),
         ("never", ColorMode::Never),
     ] {
-        let config: Config = serde_yaml::from_str(&format!("color: {name}\n")).unwrap();
+        let config: Config = yaml_serde::from_str(&format!("color: {name}\n")).unwrap();
         assert_eq!(config.color, mode);
-        let serialized = serde_yaml::to_value(config).unwrap();
+        let serialized = yaml_serde::to_value(config).unwrap();
         assert_eq!(serialized["color"].as_str(), Some(name));
         assert!(serialized.get("no_colors").is_none());
         assert!(serialized.get("output_style").is_none());
     }
     for value in ["true", "false", "1", "null", "''", "AUTO", "' always '"] {
-        assert!(serde_yaml::from_str::<Config>(&format!("color: {value}\n")).is_err());
+        assert!(yaml_serde::from_str::<Config>(&format!("color: {value}\n")).is_err());
     }
-    assert!(serde_yaml::from_str::<Config>("color: auto\ncolor: never\n").is_err());
+    assert!(yaml_serde::from_str::<Config>("color: auto\ncolor: never\n").is_err());
     assert_eq!(
-        serde_yaml::from_str::<Config>("{}\n").unwrap().color,
+        yaml_serde::from_str::<Config>("{}\n").unwrap().color,
         ColorMode::Auto
     );
     for value in ["16", "'16'"] {
-        let config: Config = serde_yaml::from_str(&format!("color_depth: {value}\n")).unwrap();
+        let config: Config = yaml_serde::from_str(&format!("color_depth: {value}\n")).unwrap();
         assert_eq!(config.color_depth, ColorDepth::Ansi16);
     }
     for value in ["8", "true", "null", "AUTO"] {
-        assert!(serde_yaml::from_str::<Config>(&format!("color_depth: {value}\n")).is_err());
+        assert!(yaml_serde::from_str::<Config>(&format!("color_depth: {value}\n")).is_err());
     }
 }
 
 #[test]
 fn removed_color_key_is_rejected_without_rejecting_other_unknown_keys() {
-    let decoder = serde_yaml::Deserializer::from_str("no_colors: false\n");
+    let decoder = yaml_serde::Deserializer::from_str("no_colors: false\n");
     assert!(Config::deserialize(decoder).is_err());
     for yaml in [
         "no_colors: false\n",
@@ -42,12 +41,12 @@ fn removed_color_key_is_rejected_without_rejecting_other_unknown_keys() {
         "no_colors: {arbitrary: content}\n",
         "color: auto\nno_colors: true\n",
     ] {
-        let error = serde_yaml::from_str::<Config>(yaml).unwrap_err();
+        let error = yaml_serde::from_str::<Config>(yaml).unwrap_err();
         assert!(error.to_string().contains(REMOVED_COLOR_SETTING));
         assert!(error.location().is_some());
     }
-    assert!(serde_yaml::from_str::<Config>("unrelated_unknown_setting: true\n").is_ok());
-    let config: Config = serde_yaml::from_str("cols: 42\ncustom_theme: {text: red}\n").unwrap();
+    assert!(yaml_serde::from_str::<Config>("unrelated_unknown_setting: true\n").is_ok());
+    let config: Config = yaml_serde::from_str("cols: 42\ncustom_theme: {text: red}\n").unwrap();
     assert_eq!(config.cols, Some(42));
 }
 

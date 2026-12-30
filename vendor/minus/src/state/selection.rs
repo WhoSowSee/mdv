@@ -27,12 +27,12 @@ impl PagerState {
         };
         let visible_row = strip_ansi(&displayed_row);
         let prefix_chars = char_index_at_display_column(&visible_row, prefix_width);
-        let col = char_index_at_display_column(
-            &visible_row,
-            usize::from(x).saturating_sub(self.content_left()),
-        )
-        .saturating_sub(prefix_chars)
-        .saturating_add(skipped_content_chars);
+        let x = usize::from(x);
+        #[cfg(feature = "search")]
+        let x = x.saturating_sub(self.content_left());
+        let col = char_index_at_display_column(&visible_row, x)
+            .saturating_sub(prefix_chars)
+            .saturating_add(skipped_content_chars);
 
         Some(Selection { absolute_row, col })
     }
@@ -188,11 +188,11 @@ impl PagerState {
         };
 
         let row = self.color_depth.adapt(row);
+        #[cfg(feature = "search")]
         if self.content_left() > 0 {
-            Some(format!("{}{}", " ".repeat(self.content_left()), row).into())
-        } else {
-            Some(row)
+            return Some(format!("{}{}", " ".repeat(self.content_left()), row).into());
         }
+        Some(row)
     }
 
     pub(super) fn selection_bounds_for_row(&self, absolute_row: usize) -> Option<(usize, usize)> {

@@ -1,5 +1,4 @@
 use super::*;
-use crate::cli::ColorDepth;
 
 #[test]
 fn cli_cols_override_terminal_width() {

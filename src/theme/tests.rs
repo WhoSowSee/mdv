@@ -3,10 +3,10 @@ use super::*;
 #[test]
 fn builtin_themes_define_opaque_pager_status_bar() {
     for (name, source) in BUILTIN_THEME_FILES {
-        let yaml: serde_yaml::Value = serde_yaml::from_str(source).unwrap();
+        let yaml: yaml_serde::Value = yaml_serde::from_str(source).unwrap();
         assert_eq!(
             yaml.get("pager").and_then(|pager| pager.get("transparent")),
-            Some(&serde_yaml::Value::Bool(false)),
+            Some(&yaml_serde::Value::Bool(false)),
             "built-in theme '{name}' must explicitly use an opaque pager status bar"
         );
     }
@@ -151,10 +151,10 @@ fn custom_theme_can_enable_transparent_pager_status_bar() {
     apply_custom_theme(&mut theme, "pager:transparent=true")
         .expect("pager status bar transparency override should be accepted");
 
-    let yaml = serde_yaml::to_value(theme).unwrap();
+    let yaml = yaml_serde::to_value(theme).unwrap();
     assert_eq!(
         yaml.get("pager").and_then(|pager| pager.get("transparent")),
-        Some(&serde_yaml::Value::Bool(true))
+        Some(&yaml_serde::Value::Bool(true))
     );
 }
 

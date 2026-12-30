@@ -60,7 +60,6 @@ pub fn init_core(
         "Failed to set the RUNMODE. This is caused probably because another instance of minus is already running"
     );
 
-    #[allow(unused_mut)]
     let mut ps = crate::state::PagerState::generate_initial_state(&pager.rx)?;
     *super::RUNMODE.lock() = rm;
     let _run_mode_guard = RunModeGuard;
@@ -223,6 +222,7 @@ fn start_reactor(
                     ic,
                     &mut out_lock,
                     &mut p,
+                    #[cfg(feature = "search")]
                     &mut command_queue,
                     #[cfg(feature = "search")]
                     pager,
@@ -255,6 +255,7 @@ fn start_reactor(
                     ic,
                     &mut out_lock,
                     &mut p,
+                    #[cfg(feature = "search")]
                     &mut command_queue,
                     #[cfg(feature = "search")]
                     pager,

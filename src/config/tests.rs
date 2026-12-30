@@ -2,7 +2,7 @@ use super::*;
 use crate::cli::Cli;
 
 use clap::{Arg, Command, CommandFactory, FromArgMatches};
-use std::ffi::{OsStr, OsString};
+use std::ffi::OsString;
 use std::sync::{Mutex, OnceLock};
 use tempfile::TempDir;
 

@@ -10,7 +10,6 @@ use super::{
     move_to_previous_search_match,
 };
 
-#[cfg_attr(not(feature = "search"), allow(unused_mut))]
 #[allow(clippy::too_many_lines)]
 // Deprecated input variants remain accepted for compatibility.
 #[allow(deprecated)]

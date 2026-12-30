@@ -7,15 +7,15 @@ fn default_config_template_matches_default_settings() {
         include_str!("../../../docs/examples/config.yaml")
     );
     let config: Config =
-        serde_yaml::from_str(DEFAULT_CONFIG_TEMPLATE).expect("default config template parses");
+        yaml_serde::from_str(DEFAULT_CONFIG_TEMPLATE).expect("default config template parses");
 
     assert_eq!(config.theme, "terminal");
     assert!(config.code_theme.is_none());
     assert!(config.cols.is_none());
     assert_eq!(config.margin, HorizontalMargins::default());
     assert_eq!(
-        serde_yaml::to_value(config.margin).expect("serialize default margin"),
-        serde_yaml::Value::Null
+        yaml_serde::to_value(config.margin).expect("serialize default margin"),
+        yaml_serde::Value::Null
     );
     assert!(!config.smart_indent);
     assert!(!config.render_html);
