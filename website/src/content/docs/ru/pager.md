@@ -18,6 +18,8 @@ mdv --pager README.md
 mdv --pager=builtin README.md
 ```
 
+Цвета строки состояния зависят от темы документа. В примере выбрана тема `catppuccin`. Чтобы изменить цвета панели независимо от текста документа, настройте [палитру просмотрщика](../theme-reference/) в своей теме.
+
 <div data-mdv-preview="builtin-pager"></div>
 
 ## Навигация

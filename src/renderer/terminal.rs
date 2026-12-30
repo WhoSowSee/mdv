@@ -330,9 +330,8 @@ fn mapped_output(
     }
 }
 
-pub(crate) fn pager_theme(config: &Config) -> Result<crate::theme::PagerTheme> {
-    let theme_manager = build_theme_manager(config);
-    Ok(resolve_theme(config, &theme_manager)?.pager)
+pub(crate) fn configured_theme(config: &Config) -> Result<Theme> {
+    resolve_theme(config, &build_theme_manager(config))
 }
 
 fn resolve_code_theme(

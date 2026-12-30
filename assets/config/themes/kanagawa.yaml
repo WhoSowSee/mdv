@@ -1,13 +1,25 @@
 name: kanagawa
 description: Kanagawa color scheme
 extends: null
+browser:
+  accent: "#96b7e3"
+  file_name: "#c6c4bc"
+  date: "#87877d"
+  selected_date: "#7994b7"
+  filter_input: "#a8bdcf"
+  logo: "#11161e"
+  help_key: "#aaa99e"
+  help_label: "#83837a"
+  separator: "#565753"
+  error_text: "#fffdf5"
+  error_background: "#ed567a"
 pager:
   transparent: false
-  title: "#7d7d7d"
-  help: "#7d7d7d"
-  file_name: "#7d7d7d"
-  progress: "#5a5a5a"
-  matches: "#5a5a5a"
+  title: "#96a9c3"
+  help: "#aaa99e"
+  file_name: "#b5b2a3"
+  progress: "#98988c"
+  matches: "#a8bdcf"
   selection:
     text: null
     background: null

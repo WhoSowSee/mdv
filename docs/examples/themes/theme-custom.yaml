@@ -1,7 +1,7 @@
-# Standalone user theme for mdv — no `extends`.
+# Custom mdv theme without `extends`.
 #
-# This file lists every available field of a user theme, so it can be
-# used as a reference or as a starting point for a fully custom palette.
+# Only `name` is required. Omitted colors inherit from the built-in
+# `terminal` theme, including individual fields in `browser` and `pager`.
 # Place it (renamed) under `<config_dir>/themes/`, where the directory is
 # resolved the same way as `config.yaml`:
 #   - --config-file <DIR>   (highest priority)
@@ -18,7 +18,10 @@
 #   ansi:  ansi(42) or just 42
 
 name: custom
-description: Standalone palette with all theme sections.
+description: Custom palette with a cyan browser accent.
+browser:
+  accent: cyan
+  filter_input: yellow
 pager:
   transparent: false
 text: white

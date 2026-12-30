@@ -1,13 +1,25 @@
 name: material-ocean
 description: Material Theme Ocean color scheme
 extends: null
+browser:
+  accent: "#92bdf0"
+  file_name: "#bcc6cd"
+  date: "#798c95"
+  selected_date: "#7698c2"
+  filter_input: "#a7c7da"
+  logo: "#11161e"
+  help_key: "#9dadb6"
+  help_label: "#758891"
+  separator: "#4d5a61"
+  error_text: "#fffdf5"
+  error_background: "#ed567a"
 pager:
   transparent: false
-  title: "#7d7d7d"
-  help: "#7d7d7d"
-  file_name: "#7d7d7d"
-  progress: "#5a5a5a"
-  matches: "#5a5a5a"
+  title: "#8faec6"
+  help: "#9dadb6"
+  file_name: "#a7b4bc"
+  progress: "#889da7"
+  matches: "#a7c7da"
   selection:
     text: null
     background: null

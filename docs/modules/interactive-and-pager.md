@@ -13,6 +13,11 @@ Interactive output requires terminal stdout.
 
 ## Browser discovery and rendering
 
+The browser resolves the selected theme and overrides before entering the terminal
+session. It prepares the [browser palette](themes-and-styling.md#browser-palette)
+once and reuses the styles across frames. Opening a document uses the separate
+`pager` palette. The `browser` section in `keybindings.yaml` only controls actions.
+
 Discovery publishes files incrementally so navigation and filtering remain available during
 a scan. New results preserve the selected path. Fuzzy matching normalizes Unicode and maps
 matches back to the original characters for highlighting. A delayed spinner avoids flashing

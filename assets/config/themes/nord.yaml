@@ -1,13 +1,25 @@
 name: nord
 description: Nord color scheme
 extends: null
+browser:
+  accent: "#90c9dc"
+  file_name: "#c3cbd5"
+  date: "#828d9a"
+  selected_date: "#74a2b2"
+  filter_input: "#a9c9d0"
+  logo: "#11161e"
+  help_key: "#a3afbd"
+  help_label: "#7e8895"
+  separator: "#535a64"
+  error_text: "#fffdf5"
+  error_background: "#ed567a"
 pager:
   transparent: false
-  title: "#7d7d7d"
-  help: "#7d7d7d"
-  file_name: "#7d7d7d"
-  progress: "#5a5a5a"
-  matches: "#5a5a5a"
+  title: "#96b9c1"
+  help: "#a3afbd"
+  file_name: "#b1bbc7"
+  progress: "#929eac"
+  matches: "#a9c9d0"
   selection:
     text: null
     background: null

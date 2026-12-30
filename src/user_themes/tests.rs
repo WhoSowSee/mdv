@@ -2,6 +2,21 @@ use super::*;
 use tempfile::TempDir;
 
 #[test]
+fn browser_palette_inherits_omitted_fields_and_clears_explicit_nulls() {
+    let base = Theme::default();
+    let child: ThemeFile =
+        yaml_serde::from_str("name: child\nbrowser: {accent: cyan, date: null, logo: reset}\n")
+            .unwrap();
+    let mut theme = child.resolve(&base);
+    assert_eq!(theme.browser.accent, Some(Color::Cyan));
+    assert_eq!(theme.browser.file_name, base.browser.file_name);
+    assert_eq!(theme.browser.date, None);
+    assert_eq!(theme.browser.logo, Some(Color::Reset));
+    assert!(yaml_serde::from_str::<ThemeFile>("name: bad\nbrowser: {typo: red}").is_err());
+    assert!(crate::theme::apply_custom_theme(&mut theme, "browser:typo=red").is_err());
+}
+
+#[test]
 fn optional_background_inheritance_preserves_explicit_clears_and_resets() {
     let fields = [
         "background",

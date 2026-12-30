@@ -1,27 +1,47 @@
 use super::*;
+use crate::theme::{BrowserTheme, Color};
 
-pub(super) fn styled(
-    text: &str,
-    foreground: Option<Color>,
-    background: Option<Color>,
-    bold: bool,
-    output_style: OutputStyle,
-) -> String {
-    let mut style = AnsiStyle::new();
-    if let Some(foreground) = foreground {
-        style = style.fg(foreground);
-    }
-    if let Some(background) = background {
-        style = style.bg(background);
-    }
-    if bold {
-        style = style.bold();
-    }
-    style.apply(text, output_style)
+pub(in crate::interactive) struct BrowserStyles {
+    pub(super) output: OutputStyle,
+    pub(super) accent: AnsiStyle,
+    pub(super) file_name: AnsiStyle,
+    pub(super) date: AnsiStyle,
+    pub(super) selected_date: AnsiStyle,
+    pub(super) filter_input: AnsiStyle,
+    pub(super) logo: AnsiStyle,
+    pub(super) help_key: AnsiStyle,
+    pub(super) help_label: AnsiStyle,
+    pub(super) separator: AnsiStyle,
+    pub(super) error: AnsiStyle,
 }
 
-pub(super) fn rgb(r: u8, g: u8, b: u8) -> Color {
-    Color::Rgb { r, g, b }
+impl BrowserStyles {
+    pub(in crate::interactive) fn new(theme: BrowserTheme, output: OutputStyle) -> Self {
+        let foreground = |color: Option<Color>| AnsiStyle {
+            fg_color: color.map(Into::into),
+            ..AnsiStyle::default()
+        };
+        let accent = foreground(theme.accent);
+        Self {
+            output,
+            logo: AnsiStyle {
+                bg_color: accent.fg_color,
+                ..foreground(theme.logo).bold()
+            },
+            accent,
+            file_name: foreground(theme.file_name),
+            date: foreground(theme.date),
+            selected_date: foreground(theme.selected_date),
+            filter_input: foreground(theme.filter_input),
+            help_key: foreground(theme.help_key),
+            help_label: foreground(theme.help_label),
+            separator: foreground(theme.separator),
+            error: AnsiStyle {
+                bg_color: theme.error_background.map(Into::into),
+                ..foreground(theme.error_text)
+            },
+        }
+    }
 }
 
 pub(super) fn sanitize_display(text: &str) -> String {

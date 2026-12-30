@@ -71,11 +71,8 @@ fn search_and_line_positions_appear_before_document_progress() {
 
     assert!(plain.ends_with(" ↑ 2/5 :50  22%  ? Help "));
     assert!(transparent.ends_with(" ↑ 2/5 :50  22% | ? Help "));
-    assert!(
-        rendered.matches("38;2;90;90;90").count() >= 2,
-        "{}",
-        rendered.escape_debug()
-    );
+    assert!(rendered.contains("38;2;200;200;200"));
+    assert_eq!(rendered.matches("38;2;150;150;150").count(), 2);
 }
 
 #[test]
@@ -96,8 +93,10 @@ fn footer_uses_expected_colors() {
         .unwrap()
         .render(80);
 
-    assert!(rendered.contains("38;2;125;125;125"));
-    assert!(rendered.contains("38;2;90;90;90"));
+    assert!(rendered.contains("38;2;188;188;188"));
+    assert!(rendered.contains("38;2;175;175;175"));
+    assert!(rendered.contains("38;2;150;150;150"));
+    assert!(rendered.contains("38;2;167;167;167"));
     assert!(rendered.contains("48;2;36;36;36"));
     assert!(rendered.matches("48;2;50;50;50").count() >= 2);
     assert!(rendered.ends_with("\x1b[0m"));

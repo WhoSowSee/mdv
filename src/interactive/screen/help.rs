@@ -4,7 +4,7 @@ pub(super) fn browser_mini_help(
     browser: &BrowserState,
     keymap: &Keymap<BrowserAction>,
     width: usize,
-    output_style: OutputStyle,
+    styles: &BrowserStyles,
 ) -> String {
     let entries = if browser.filter_state() == FilterState::Applied {
         BROWSER_FILTERED_MINI_HELP
@@ -29,41 +29,17 @@ pub(super) fn browser_mini_help(
         let truncation_width = usize::from(has_next);
         if help_width + entry_width + truncation_width > max_width {
             if help_width + display_width(ELLIPSIS) <= max_width {
-                help.push_str(&styled(
-                    ELLIPSIS,
-                    Some(BROWSER_HELP_SEPARATOR),
-                    None,
-                    false,
-                    output_style,
-                ));
+                help.push_str(&styles.separator.apply(ELLIPSIS, styles.output));
             }
             break;
         }
 
-        help.push_str(&styled(
-            key,
-            Some(BROWSER_HELP_KEY),
-            None,
-            false,
-            output_style,
-        ));
+        help.push_str(&styles.help_key.apply(key, styles.output));
         help.push(' ');
-        help.push_str(&styled(
-            label,
-            Some(BROWSER_HELP_LABEL.into()),
-            None,
-            false,
-            output_style,
-        ));
+        help.push_str(&styles.help_label.apply(label, styles.output));
         if has_next {
             help.push(' ');
-            help.push_str(&styled(
-                "•",
-                Some(BROWSER_HELP_SEPARATOR),
-                None,
-                false,
-                output_style,
-            ));
+            help.push_str(&styles.separator.apply("•", styles.output));
             help.push(' ');
         }
         help_width += entry_width;
@@ -71,52 +47,41 @@ pub(super) fn browser_mini_help(
     help
 }
 
-pub(super) fn browser_filter_help(output_style: OutputStyle) -> String {
-    let segments = [
-        ("enter", BROWSER_HELP_KEY),
-        ("confirm", BROWSER_HELP_LABEL.into()),
-        ("•", BROWSER_HELP_SEPARATOR),
-        ("esc", BROWSER_HELP_KEY),
-        ("cancel", BROWSER_HELP_LABEL.into()),
-        ("•", BROWSER_HELP_SEPARATOR),
-        ("ctrl+j/ctrl+k ↑/↓", BROWSER_HELP_KEY),
-        ("choose", BROWSER_HELP_LABEL.into()),
-    ];
+const FILTER_HELP: [(&str, &str); 3] = [
+    ("enter", "confirm"),
+    ("esc", "cancel"),
+    ("ctrl+j/ctrl+k ↑/↓", "choose"),
+];
+
+pub(super) fn browser_filter_help(styles: &BrowserStyles) -> String {
     let mut help = String::from("   ");
-    for (index, (text, color)) in segments.into_iter().enumerate() {
+    for (index, (key, label)) in FILTER_HELP.into_iter().enumerate() {
         if index > 0 {
             help.push(' ');
+            help.push_str(&styles.separator.apply("•", styles.output));
+            help.push(' ');
         }
-        help.push_str(&styled(text, Some(color), None, false, output_style));
+        help.push_str(&styles.help_key.apply(key, styles.output));
+        help.push(' ');
+        help.push_str(&styles.help_label.apply(label, styles.output));
     }
     help
 }
 
-pub(super) fn browser_filter_full_help(output_style: OutputStyle) -> Vec<String> {
-    let entries = [
-        ("enter", "confirm"),
-        ("esc", "cancel"),
-        ("ctrl+j/ctrl+k ↑/↓", "choose"),
-    ];
-    let key_width = entries
+pub(super) fn browser_filter_full_help(styles: &BrowserStyles) -> Vec<String> {
+    let key_width = FILTER_HELP
         .iter()
         .map(|(key, _)| display_width(key))
         .max()
         .unwrap_or(0);
-    entries
+    FILTER_HELP
         .into_iter()
         .map(|(key, label)| {
             format!(
                 "   {}{}{}",
-                styled(key, Some(BROWSER_HELP_KEY), None, false, output_style),
+                styles.help_key.apply(key, styles.output),
                 " ".repeat(key_width - display_width(key) + 2),
-                styled(
-                    label,
-                    Some(BROWSER_HELP_LABEL.into()),
-                    None,
-                    false,
-                    output_style
-                )
+                styles.help_label.apply(label, styles.output)
             )
         })
         .collect()
@@ -125,7 +90,7 @@ pub(super) fn browser_filter_full_help(output_style: OutputStyle) -> Vec<String>
 pub(super) fn browser_full_help(
     browser: &BrowserState,
     keymap: &Keymap<BrowserAction>,
-    output_style: OutputStyle,
+    styles: &BrowserStyles,
 ) -> Vec<String> {
     let rows = BROWSER_FULL_HELP_ROWS.map(|row| {
         row.map(|entry| entry.and_then(|entry| resolve_help_entry(browser, keymap, entry)))
@@ -153,21 +118,9 @@ pub(super) fn browser_full_help(
                 let (key_width, label_width) = column_widths[column];
                 match &row[column] {
                     Some((key, label)) => {
-                        line.push_str(&styled(
-                            key,
-                            Some(BROWSER_HELP_KEY),
-                            None,
-                            false,
-                            output_style,
-                        ));
+                        line.push_str(&styles.help_key.apply(key, styles.output));
                         line.push_str(&" ".repeat(key_width - display_width(key) + 2));
-                        line.push_str(&styled(
-                            label,
-                            Some(BROWSER_HELP_LABEL.into()),
-                            None,
-                            false,
-                            output_style,
-                        ));
+                        line.push_str(&styles.help_label.apply(label, styles.output));
                         if column < last_column {
                             line.push_str(&" ".repeat(label_width - display_width(label)));
                         }
@@ -201,9 +154,9 @@ fn resolve_help_entry(
     (!key.is_empty()).then_some((key, label))
 }
 
-pub(super) fn item_prefix(selected: bool, output_style: OutputStyle) -> String {
+pub(super) fn item_prefix(selected: bool, styles: &BrowserStyles) -> String {
     let gutter = if selected {
-        styled("│", Some(BROWSER_ACCENT), None, false, output_style)
+        styles.accent.apply("│", styles.output)
     } else {
         " ".to_string()
     };
@@ -212,7 +165,7 @@ pub(super) fn item_prefix(selected: bool, output_style: OutputStyle) -> String {
 
 pub(super) fn browser_help_rows(browser: &BrowserState) -> u16 {
     if browser.filter_state() == FilterState::Editing && browser.show_full_help() {
-        3
+        FILTER_HELP.len() as u16
     } else if browser.show_full_help() {
         4
     } else {
@@ -232,14 +185,14 @@ pub(super) fn draw_browser_help(
     keymap: &Keymap<BrowserAction>,
     start_y: u16,
     width: usize,
-    output_style: OutputStyle,
+    styles: &BrowserStyles,
 ) {
     let editing = browser.filter_state() == FilterState::Editing;
     let rows = match (editing, browser.show_full_help()) {
-        (true, true) => browser_filter_full_help(output_style),
-        (true, false) => vec![browser_filter_help(output_style)],
-        (false, true) => browser_full_help(browser, keymap, output_style),
-        (false, false) => vec![browser_mini_help(browser, keymap, width, output_style)],
+        (true, true) => browser_filter_full_help(styles),
+        (true, false) => vec![browser_filter_help(styles)],
+        (false, true) => browser_full_help(browser, keymap, styles),
+        (false, false) => vec![browser_mini_help(browser, keymap, width, styles)],
     };
     for (index, row) in rows.iter().enumerate() {
         let row = truncate_styled(row, width.saturating_sub(1));

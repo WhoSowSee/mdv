@@ -1,6 +1,39 @@
 use super::super::discovery::DocumentEntry;
 use super::*;
 
+fn plain() -> BrowserStyles {
+    BrowserStyles::new(Default::default(), OutputStyle::Disabled)
+}
+
+#[test]
+fn browser_uses_the_configured_accent_for_selection_and_logo_background() {
+    let mut theme = crate::theme::Theme::default();
+    crate::theme::apply_custom_theme(
+        &mut theme,
+        "browser:accent=cyan;browser:logo=black;browser:file_name=yellow;browser:selected_date=blue",
+    )
+    .unwrap();
+    let app = App {
+        browser: BrowserState::for_test(
+            vec![
+                DocumentEntry::for_test("a.md"),
+                DocumentEntry::for_test("b.md"),
+            ],
+            24,
+        ),
+        keymap: Keymap::default(),
+        styles: BrowserStyles::new(theme.browser, OutputStyle::Enabled),
+        width: 80,
+        height: 24,
+    };
+    let mut frame = ScreenFrame::new(app.width, app.height);
+    draw_browser(&mut frame, &app).unwrap();
+    assert!(frame.rows[1].contains("\x1b[30m\x1b[106m"));
+    assert!(frame.rows[5].contains("\x1b[96ma.md"));
+    assert!(frame.rows[6].contains("\x1b[94m"));
+    assert!(frame.rows[8].contains("\x1b[93mb.md"));
+}
+
 #[test]
 fn pagination_dots_are_adjacent() {
     let documents = (0..3)
@@ -8,7 +41,10 @@ fn pagination_dots_are_adjacent() {
         .collect();
     let browser = BrowserState::for_test(documents, 14);
 
-    assert_eq!(pagination(&browser, 80, OutputStyle::Disabled), "•••");
+    assert_eq!(
+        pagination(browser.page(), browser.page_count(), 80, &plain()),
+        "•••"
+    );
 }
 
 #[test]
@@ -32,27 +68,27 @@ fn week_old_documents_use_an_absolute_local_timestamp() {
 
 #[test]
 fn document_titles_align_with_the_header() {
-    assert_eq!(item_prefix(false, OutputStyle::Disabled), "   ");
-    assert_eq!(item_prefix(true, OutputStyle::Disabled), " │ ");
+    assert_eq!(item_prefix(false, &plain()), "   ");
+    assert_eq!(item_prefix(true, &plain()), " │ ");
 }
 
 #[test]
 fn logo_block_aligns_with_the_header_without_a_spinner() {
-    assert_eq!(browser_logo_line(None, OutputStyle::Disabled), "    MDV ");
+    assert_eq!(browser_logo_line(None, &plain()), "    MDV ");
 }
 
 #[test]
 fn logo_block_delays_the_spinner_and_starts_from_the_first_frame() {
     assert_eq!(
-        browser_logo_line(Some(Duration::from_millis(15)), OutputStyle::Disabled),
+        browser_logo_line(Some(Duration::from_millis(15)), &plain()),
         "    MDV "
     );
     assert_eq!(
-        browser_logo_line(Some(Duration::from_millis(16)), OutputStyle::Disabled),
+        browser_logo_line(Some(Duration::from_millis(16)), &plain()),
         " |  MDV "
     );
     assert_eq!(
-        browser_logo_line(Some(Duration::from_millis(116)), OutputStyle::Disabled),
+        browser_logo_line(Some(Duration::from_millis(116)), &plain()),
         " /  MDV "
     );
 }
@@ -101,7 +137,7 @@ fn mini_help_matches_the_navigation_status() {
             &BrowserState::for_test(Vec::new(), 24),
             &Keymap::default(),
             120,
-            OutputStyle::Disabled,
+            &plain(),
         ),
         "   h/l ←/→ page • / find • . show ignored • r refresh • e edit • q quit • ? more"
     );
@@ -119,7 +155,7 @@ fn collapsed_help_draws_only_the_mini_help() {
         &Keymap::default(),
         help_y,
         120,
-        OutputStyle::Disabled,
+        &plain(),
     );
 
     let mut output = String::new();
@@ -130,40 +166,29 @@ fn collapsed_help_draws_only_the_mini_help() {
 }
 
 #[test]
-fn filter_prompt_aligns_with_browser_content_and_uses_the_blue_palette() {
+fn filter_prompt_aligns_with_browser_content_and_uses_the_browser_palette() {
     assert_eq!(browser_filter_cursor_x("Find: doc", 80), 12);
     assert_eq!(browser_filter_cursor_x("Find: document", 10), 9);
+    assert_eq!(browser_filter_prompt_text("Find:", &plain()), "   Find:");
     assert_eq!(
-        browser_filter_prompt_text("Find:", OutputStyle::Disabled),
-        "   Find:"
-    );
-    assert_eq!(
-        browser_filter_prompt_text("Find: doc", OutputStyle::Disabled),
+        browser_filter_prompt_text("Find: doc", &plain()),
         "   Find: doc"
     );
 
-    let prompt = browser_filter_prompt_text("Find: doc", OutputStyle::Enabled);
-    assert!(prompt.starts_with("   "));
-    assert!(prompt.contains(&styled(
-        "Find:",
-        Some(BROWSER_ACCENT),
-        None,
-        false,
-        OutputStyle::Enabled
-    )));
-    assert!(prompt.contains(&styled(
-        "doc",
-        Some(BROWSER_FILTER_INPUT),
-        None,
-        false,
-        OutputStyle::Enabled
-    )));
+    let palette = crate::theme::BrowserTheme {
+        accent: Some(crate::theme::Color::Red),
+        filter_input: Some(crate::theme::Color::Cyan),
+        ..Default::default()
+    };
+    let styles = BrowserStyles::new(palette, OutputStyle::Enabled);
+    let prompt = browser_filter_prompt_text("Find: doc", &styles);
+    assert_eq!(prompt, "   \x1b[91mFind:\x1b[0m \x1b[96mdoc\x1b[0m");
 }
 
 #[test]
 fn filter_help_aligns_with_browser_content_and_has_compact_separators() {
     assert_eq!(
-        browser_filter_help(OutputStyle::Disabled),
+        browser_filter_help(&plain()),
         "   enter confirm • esc cancel • ctrl+j/ctrl+k ↑/↓ choose"
     );
 }
@@ -171,7 +196,7 @@ fn filter_help_aligns_with_browser_content_and_has_compact_separators() {
 #[test]
 fn expanded_filter_help_uses_three_aligned_rows() {
     assert_eq!(
-        browser_filter_full_help(OutputStyle::Disabled),
+        browser_filter_full_help(&plain()),
         [
             "   enter              confirm",
             "   esc                cancel",
@@ -203,7 +228,7 @@ fn applied_filter_omits_page_navigation_from_mini_help() {
 
     assert!(browser.page_count() > 1);
     assert_eq!(
-        browser_mini_help(&browser, &Keymap::default(), 120, OutputStyle::Disabled),
+        browser_mini_help(&browser, &Keymap::default(), 120, &plain()),
         "   tab section • / edit search • esc clear filter • . show ignored • r refresh • e edit • q quit • ? more"
     );
 }
@@ -220,7 +245,7 @@ fn mini_help_truncates_at_a_segment_boundary() {
     browser.confirm_filter();
 
     assert_eq!(
-        browser_mini_help(&browser, &Keymap::default(), 64, OutputStyle::Disabled),
+        browser_mini_help(&browser, &Keymap::default(), 64, &plain()),
         "   tab section • / edit search • esc clear filter • …"
     );
 }
@@ -237,7 +262,11 @@ fn filtering_underlines_only_the_fuzzy_match_characters() {
             &document,
             &document.relative_path,
             "doc",
-            rgb(221, 221, 221),
+            &AnsiStyle::new().fg(crossterm::style::Color::Rgb {
+                r: 221,
+                g: 221,
+                b: 221,
+            }),
             style,
         );
         assert_eq!(title.matches("\x1b[4m").count(), 3);
@@ -258,7 +287,7 @@ fn filtering_without_colors_keeps_the_title_plain() {
             &DocumentEntry::for_test("docs/résumé.md"),
             "docs/résumé.md",
             "RESUME",
-            rgb(221, 221, 221),
+            &AnsiStyle::new().fg(crossterm::style::Color::Red),
             OutputStyle::Disabled,
         ),
         "docs/résumé.md"
@@ -285,7 +314,7 @@ fn filter_editing_never_marks_a_result_as_selected() {
 #[test]
 fn full_help_uses_aligned_columns_from_browser_column_three() {
     let browser = BrowserState::for_test(Vec::new(), 24);
-    let rows = browser_full_help(&browser, &Keymap::default(), OutputStyle::Disabled);
+    let rows = browser_full_help(&browser, &Keymap::default(), &plain());
     let visual_column = |row: &str, text: &str| {
         let byte_index = row.find(text).unwrap();
         display_width(&row[..byte_index])
@@ -335,8 +364,7 @@ fn mini_help_reflects_the_ignored_file_mode() {
     browser.toggle_ignored_files();
 
     assert!(
-        browser_mini_help(&browser, &Keymap::default(), 120, OutputStyle::Disabled)
-            .contains(". hide ignored")
+        browser_mini_help(&browser, &Keymap::default(), 120, &plain()).contains(". hide ignored")
     );
 }
 
@@ -346,7 +374,7 @@ fn help_rows_never_exceed_the_terminal_width() {
         "browser: {down: ctrl+alt+shift+f12, first: ctrl+alt+shift+f11}",
     )
     .unwrap();
-    let style = OutputStyle::Enabled;
+    let styles = BrowserStyles::new(crate::theme::Theme::default().browser, OutputStyle::Enabled);
     let mut browser = BrowserState::for_test(vec![DocumentEntry::for_test("README.md")], 24);
     let assert_fits = |browser: &BrowserState| {
         for width in [0, 1, 20, 60, 80] {
@@ -358,7 +386,7 @@ fn help_rows_never_exceed_the_terminal_width() {
                 &keybindings.browser,
                 help_y,
                 usize::from(width),
-                style,
+                &styles,
             );
             for row in &frame.rows {
                 assert!(
@@ -390,10 +418,10 @@ fn browser_help_reflects_configured_keys() {
     .unwrap();
 
     assert_eq!(
-        browser_mini_help(&browser, &keybindings.browser, 120, OutputStyle::Disabled),
+        browser_mini_help(&browser, &keybindings.browser, 120, &plain()),
         "   h/l ←/→ page • / find • f5 refresh • e edit • q/ctrl+q quit • ? more"
     );
-    let help = browser_full_help(&browser, &keybindings.browser, OutputStyle::Disabled).join("\n");
+    let help = browser_full_help(&browser, &keybindings.browser, &plain()).join("\n");
     assert!(help.contains("ctrl+n/ctrl+p  choose"), "{help}");
     assert!(!help.contains("ignored"), "{help}");
 }

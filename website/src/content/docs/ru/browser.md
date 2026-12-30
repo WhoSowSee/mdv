@@ -47,10 +47,20 @@ cat notes.md | mdv -i -
 
 ```sh
 mdv --theme nord docs/
+mdv -i --custom-theme 'browser:accent=cyan;browser:help_key=white'
 mdv --preset reader -i
 ```
 
-Тема также задаёт палитру интерактивного интерфейса. Подробнее в разделах [Темы](../themes/) и [Просмотр и редактор](../pager/).
+В `config.yaml` можно менять [цвета списка файлов](../theme-reference/) независимо от строки состояния просмотрщика. В этом примере выбранный файл выделен голубым, а даты остальных файлов окрашены в светло-серый.
+
+```yaml
+custom_theme:
+  browser:
+    accent: "#96b7e3"
+    date: "#a0a0a0"
+```
+
+В файле [темы](../themes/) разместите `browser` на верхнем уровне. Одноимённый раздел в `keybindings.yaml` отвечает за клавиши.
 
 ## Клавиатура и мышь
 

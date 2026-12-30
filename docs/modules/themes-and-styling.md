@@ -23,7 +23,7 @@ A complete theme contains:
 - document background, optional structural border colors, horizontal-rule and footnote-separator colors, and independent front matter colors;
 - list, table, error, and warning colors;
 - `SyntaxTheme` for code highlighting;
-- `pager`.
+- `browser` and `pager` for the two interactive views.
 
 `ThemeElement` is the stable semantic key. Add a new visual role to this enum and `create_style` instead of inserting hard-coded ANSI sequences in an event handler.
 
@@ -57,6 +57,7 @@ Theme files require `name`, which is accepted by `--theme`. Optional `descriptio
 | `todo` | `checked`, `unchecked` | Checkbox colors by state. |
 | `syntax` | `keyword`, `string`, `comment`, `number`, `operator`, `function`, `variable`, `type_name` | Code syntax highlighting. |
 | `inline_style` | See [Inline styles](#inline-styles). | Inline decorations, separate from colors. |
+| `browser` | See [Browser palette](#browser-palette). | Document selection, filtering, help and errors. |
 | `pager` | See [Pager palette](#pager-palette). | Footer, Help panel, selection, and search styles. |
 
 The global `border`, former `details` section, and flattened names such as `code_background`, `math_border`, `table_header`, and `line_number_separator` are rejected. Math borders use their own color without a generic border fallback.
@@ -78,7 +79,7 @@ Omitted theme fields inherit individually, including within partial sections. Ex
 
 | Field | `null` in a theme file | `null` or `none` in color overrides |
 |---|---|---|
-| Borders, document/inline optional backgrounds, `callout.label`, pager footer foregrounds | Clears the inherited color override. | Clears the color override. |
+| Borders, document/inline optional backgrounds, `callout.label`, browser colors, pager footer foregrounds | Clears the inherited color override. | Clears the color override. |
 | `strong_emphasis.text`, `highlight.text` | Retains the base theme's foreground. | Clears the separate foreground. Strong emphasis then uses `strong.text`; Markdown highlight keeps the surrounding foreground. |
 | Required foregrounds and `highlight.background` | Retains the base value. | Rejected; use `reset` for the terminal's default color. |
 | `pager.selection`, `pager.search`, `pager.search_current` colors | Clears the override, restoring fixed selection or adaptive search colors. | Same as the theme file. |
@@ -180,15 +181,37 @@ See [Structured YAML settings](cli-configuration.md#structured-yaml-settings) fo
 - A `None` background means no background sequence, not black.
 - Width helpers remove escape sequences before measurement.
 
+## Browser palette
+
+Set `browser` in a theme file or `custom_theme.browser` in `config.yaml` or a preset.
+Omitted fields inherit their colors. Set a field to `null` to clear its color or
+`reset` to request the terminal default. The palette respects `--color never`
+and `--color-depth`.
+
+| Field | Controls |
+|---|---|
+| `accent` | Selected path and marker, logo background, spinner, search prompt, active section and page dot. |
+| `logo` | MDV text in the logo. |
+| `file_name` | Unselected file paths, including underlined matches. |
+| `date` | Unselected timestamps, document count, loading and empty states, numeric page indicator. |
+| `selected_date` | Timestamp of the selected file. |
+| `filter_input` | Text typed after `Find:`. |
+| `help_key`, `help_label` | Shortcut keys and descriptions in the compact and expanded help. |
+| `separator` | Dividers, inactive page dots and the compact help ellipsis. |
+| `error_text`, `error_background` | Text and background of the ERROR badge. |
+
 ## Pager palette
 
-`pager` controls the built-in pager independently of Markdown `highlight` colors:
+Each built-in theme defines its own muted footer colors in `pager`. The default
+`terminal` theme uses shades of gray. These colors are independent of Markdown
+headings, inline styles and search highlights. A user theme that sets only
+`pager.transparent` keeps the foreground colors of its base theme.
 
 | Field | Controls |
 |---|---|
 | `transparent` | With `true`, removes footer and Help-panel backgrounds and separates footer sections with `\|`. |
 | `title` | `MDV` title. |
-| `help` | `? Help` and Help-panel text. |
+| `help` | `? Help` and shortcut keys in the pager and outline help panels. |
 | `file_name` | Document name and messages. |
 | `progress` | Percentages and source-line indicator. |
 | `matches` | Search direction arrow and current/total match counter. |

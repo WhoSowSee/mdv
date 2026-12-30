@@ -10,7 +10,7 @@ use crate::terminal::OutputStyle;
 use anyhow::{Result, anyhow, ensure};
 use app::{App, AppAction};
 use crossterm::event::{self, Event};
-use screen::TerminalSession;
+use screen::{BrowserStyles, TerminalSession};
 use std::io::{IsTerminal, Read};
 use std::path::PathBuf;
 use std::sync::Arc;
@@ -100,10 +100,11 @@ pub(crate) fn run(
         }
     };
     let (width, height) = crossterm::terminal::size()?;
+    let palette = crate::renderer::terminal::configured_theme(&config)?.browser;
     let mut app = App::new(
         root,
         config.keybindings.browser.clone(),
-        output_style,
+        BrowserStyles::new(palette, output_style),
         width,
         height,
     );

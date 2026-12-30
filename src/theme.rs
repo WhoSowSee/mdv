@@ -28,8 +28,8 @@ pub use manager::ThemeManager;
 pub use overrides::{apply_custom_code_theme, apply_custom_theme};
 pub use pager::PagerTheme;
 pub use sections::{
-    CalloutPalette, CalloutTheme, CodeBlockTheme, FrontMatterTheme, InlineTheme, LineNumberTheme,
-    ListTheme, MathTheme, TableTheme, TodoTheme,
+    BrowserTheme, CalloutPalette, CalloutTheme, CodeBlockTheme, FrontMatterTheme, InlineTheme,
+    LineNumberTheme, ListTheme, MathTheme, TableTheme, TodoTheme,
 };
 pub use types::{SyntaxTheme, Theme};
 

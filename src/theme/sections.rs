@@ -1,5 +1,21 @@
 use super::*;
 
+/// Colors for the interactive document browser.
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
+pub struct BrowserTheme {
+    pub accent: Option<Color>,
+    pub file_name: Option<Color>,
+    pub date: Option<Color>,
+    pub selected_date: Option<Color>,
+    pub filter_input: Option<Color>,
+    pub logo: Option<Color>,
+    pub help_key: Option<Color>,
+    pub help_label: Option<Color>,
+    pub separator: Option<Color>,
+    pub error_text: Option<Color>,
+    pub error_background: Option<Color>,
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct InlineTheme<Text = Color, Background = Option<Color>> {
     pub text: Text,

@@ -32,6 +32,10 @@ impl ThemeFile {
                 .description
                 .filter(|value| !value.trim().is_empty())
                 .with_context(|| format!("Embedded theme '{name}' is missing 'description'"))?,
+            browser: self
+                .browser
+                .with_context(|| format!("Embedded theme '{name}' is missing 'browser'"))?
+                .resolve(&BrowserTheme::default()),
             pager: self
                 .pager
                 .with_context(|| format!("Embedded theme '{name}' is missing 'pager'"))?

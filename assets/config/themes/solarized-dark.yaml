@@ -1,13 +1,25 @@
 name: solarized-dark
 description: Solarized Dark color scheme
 extends: null
+browser:
+  accent: "#7fc8c1"
+  file_name: "#b8c4c8"
+  date: "#7a8d90"
+  selected_date: "#67a19c"
+  filter_input: "#a0c7bf"
+  logo: "#11161e"
+  help_key: "#99aaad"
+  help_label: "#76888c"
+  separator: "#4e5a5e"
+  error_text: "#fffdf5"
+  error_background: "#ed567a"
 pager:
   transparent: false
-  title: "#7d7d7d"
-  help: "#7d7d7d"
-  file_name: "#7d7d7d"
-  progress: "#5a5a5a"
-  matches: "#5a5a5a"
+  title: "#89b3ad"
+  help: "#99aaad"
+  file_name: "#a1b2b4"
+  progress: "#899ea1"
+  matches: "#a0c7bf"
   selection:
     text: null
     background: null

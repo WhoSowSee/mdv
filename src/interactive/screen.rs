@@ -1,12 +1,12 @@
 use super::app::App;
 use super::browser::{BrowserSection, BrowserState, FilterState};
 use crate::keymap::{BrowserAction, KeyLabelStyle, Keymap};
-use crate::terminal::{AnsiStyle, HELP_DESCRIPTION_COLOR as BROWSER_HELP_LABEL, OutputStyle};
+use crate::terminal::{AnsiStyle, OutputStyle};
 use crate::utils::{consume_escape_sequence, display_width, display_width_ansi};
 use anyhow::{Context, Result};
 use crossterm::cursor::{Hide, MoveTo, Show};
 use crossterm::event::{DisableBracketedPaste, EnableBracketedPaste};
-use crossterm::style::{Color, ResetColor};
+use crossterm::style::ResetColor;
 use crossterm::terminal::{
     BeginSynchronizedUpdate, Clear, ClearType, EndSynchronizedUpdate, EnterAlternateScreen,
     LeaveAlternateScreen, disable_raw_mode, enable_raw_mode,
@@ -17,36 +17,6 @@ use std::time::{Duration, SystemTime};
 use unicode_width::UnicodeWidthChar;
 
 const ELLIPSIS: &str = "…";
-const BROWSER_ACCENT: Color = Color::Rgb {
-    r: 126,
-    g: 156,
-    b: 216,
-};
-const BROWSER_SELECTED_DATE: Color = Color::Rgb {
-    r: 92,
-    g: 107,
-    b: 135,
-};
-const BROWSER_FILTER_INPUT: Color = Color::Rgb {
-    r: 184,
-    g: 197,
-    b: 223,
-};
-const BROWSER_LOGO_FOREGROUND: Color = Color::Rgb {
-    r: 31,
-    g: 35,
-    b: 53,
-};
-const BROWSER_HELP_KEY: Color = Color::Rgb {
-    r: 97,
-    g: 97,
-    b: 97,
-};
-const BROWSER_HELP_SEPARATOR: Color = Color::Rgb {
-    r: 60,
-    g: 60,
-    b: 60,
-};
 
 #[derive(Clone, Copy)]
 enum HelpKeys {
@@ -137,7 +107,8 @@ use header::*;
 use help::*;
 #[cfg(test)]
 use session::{write_pager_pause, write_pager_resume};
-use style::*;
+pub(super) use style::BrowserStyles;
+use style::{sanitize_display, truncate_plain, truncate_styled};
 use time::*;
 #[cfg(test)]
 mod tests;

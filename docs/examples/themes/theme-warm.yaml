@@ -31,6 +31,8 @@
 name: warm
 description: Warm red accent layered on top of monokai.
 extends: monokai
+browser:
+  accent: "#ffaa88"
 pager:
   transparent: true
 

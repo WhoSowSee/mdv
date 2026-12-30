@@ -1,13 +1,25 @@
 name: gruvbox
 description: Gruvbox Dark color scheme
 extends: null
+browser:
+  accent: "#e3b873"
+  file_name: "#cbc4b8"
+  date: "#8f8575"
+  selected_date: "#b6945f"
+  filter_input: "#d7bb8a"
+  logo: "#11161e"
+  help_key: "#b3a692"
+  help_label: "#8a8171"
+  separator: "#5a564e"
+  error_text: "#fffdf5"
+  error_background: "#ed567a"
 pager:
   transparent: false
-  title: "#7d7d7d"
-  help: "#7d7d7d"
-  file_name: "#7d7d7d"
-  progress: "#5a5a5a"
-  matches: "#5a5a5a"
+  title: "#c9a975"
+  help: "#b3a692"
+  file_name: "#bdb19c"
+  progress: "#a19582"
+  matches: "#d7bb8a"
   selection:
     text: null
     background: null

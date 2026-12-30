@@ -1,6 +1,6 @@
 use super::browser::{BrowserState, FilterState};
+use super::screen::BrowserStyles;
 use crate::keymap::{BrowserAction, KeyChord, Keymap};
-use crate::terminal::OutputStyle;
 use anyhow::Result;
 use crossterm::event::{KeyCode, KeyEvent, KeyEventKind, KeyModifiers, MouseEvent, MouseEventKind};
 use std::path::PathBuf;
@@ -15,7 +15,7 @@ pub(super) enum AppAction {
 
 pub(super) struct App {
     pub(super) keymap: Keymap<BrowserAction>,
-    pub(super) output_style: OutputStyle,
+    pub(super) styles: BrowserStyles,
     pub(super) browser: BrowserState,
     pub(super) width: u16,
     pub(super) height: u16,
@@ -25,13 +25,13 @@ impl App {
     pub(super) fn new(
         root: PathBuf,
         keymap: Keymap<BrowserAction>,
-        output_style: OutputStyle,
+        styles: BrowserStyles,
         width: u16,
         height: u16,
     ) -> Self {
         Self {
             keymap,
-            output_style,
+            styles,
             browser: BrowserState::new(root, height),
             width,
             height,
@@ -199,7 +199,7 @@ mod tests {
     fn app(browser: BrowserState) -> App {
         App {
             keymap: Keymap::default(),
-            output_style: OutputStyle::Disabled,
+            styles: BrowserStyles::new(Default::default(), crate::terminal::OutputStyle::Disabled),
             browser,
             width: 80,
             height: 24,
