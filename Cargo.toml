@@ -123,3 +123,6 @@ inherits = "release"
 codegen-units = 256
 incremental = true
 lto = false
+
+[workspace]
+members = ["vendor/minus"]

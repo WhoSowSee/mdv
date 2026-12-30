@@ -28,16 +28,13 @@ jobs:
       - name: Check formatting and lints
         run: |
           cargo fmt --all -- --check
-          cargo clippy --locked --all-targets -- -D warnings
+          cargo clippy --locked --workspace --all-targets -- -D warnings
 
       - name: Test release packaging helpers
         run: python3 -m unittest discover -s .github/scripts -p 'test_*.py'
 
       - name: Verify vendored pager
-        run: |
-          cargo fmt --manifest-path vendor/minus/Cargo.toml --all -- --check
-          cargo clippy --manifest-path vendor/minus/Cargo.toml --lib --features dynamic_output,search -- -D warnings
-          cargo test --manifest-path vendor/minus/Cargo.toml --lib --features dynamic_output,search
+        run: cargo test --locked -p mdv-minus --lib --features dynamic_output,search
 
       - name: Validate release version
         if: startsWith(github.ref, 'refs/tags/')

@@ -59,14 +59,14 @@ Run these commands before submitting a code change:
 
 ```sh
 cargo fmt --all
-cargo clippy --all-targets -- -D warnings
-cargo test
-cargo build --release
+cargo clippy --locked --workspace --all-targets -- -D warnings
+cargo test --locked --workspace
+cargo build --release --locked
 ```
 
-With [just](https://just.systems/man/en/), use `just check` for the same validation with a formatting check instead of automatic formatting.
+With [just](https://just.systems/man/en/), `just check` runs these checks without reformatting files. Use `just check-pager` for the pager alone.
 
-Changes to `vendor/minus` also need `just check-pager`; Cargo's root checks don't cover that crate's own tests. The [testing guide](docs/modules/testing.md#commands) has the Cargo equivalents, Windows prerequisites, and details of `just check-all`.
+Commit dependency changes in the root `Cargo.lock`. See the [testing guide](docs/modules/testing.md#commands) for pager feature checks and Windows prerequisites.
 
 For documentation changes, check links, examples, and accuracy against the implementation.
 

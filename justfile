@@ -14,21 +14,20 @@ python := 'python3'
 python := 'python'
 
 [doc('Check justfile, mdv, pager, and packaging tests.')]
-check-all: check-just check check-pager test-packaging
+check-all: check-just check test-packaging
 
-[doc('Check mdv formatting, lints, tests, and the release build.')]
-check: fmt-check lint test build
+[doc('Check workspace formatting, lints, tests, and the mdv release build.')]
+check: fmt-check lint (test '--locked' '--workspace') build
 
 [doc('Check vendored pager formatting, lints, and library tests.')]
 check-pager:
-    cargo fmt --manifest-path vendor/minus/Cargo.toml --all -- --check
-    cargo clippy --manifest-path vendor/minus/Cargo.toml --lib --features dynamic_output,search -- -D warnings
-    cargo test --manifest-path vendor/minus/Cargo.toml --lib --features dynamic_output,search
+    cargo fmt -p mdv-minus -- --check
+    cargo clippy --locked -p mdv-minus --lib --features dynamic_output,search -- -D warnings
+    cargo test --locked -p mdv-minus --lib --features dynamic_output,search
 
 [doc('Format the justfile, mdv, and the vendored pager.')]
 fmt: fmt-just
     cargo fmt --all
-    cargo fmt --manifest-path vendor/minus/Cargo.toml --all
 
 [doc('Format the justfile.')]
 fmt-just:
@@ -38,13 +37,13 @@ fmt-just:
 check-just:
     just --fmt --check
 
-[doc('Check mdv formatting without changing files.')]
+[doc('Check workspace formatting without changing files.')]
 fmt-check:
     cargo fmt --all -- --check
 
-[doc('Run Clippy on all mdv targets; warnings are errors.')]
+[doc('Run Clippy on all workspace targets with warnings as errors.')]
 lint:
-    cargo clippy --all-targets -- -D warnings
+    cargo clippy --locked --workspace --all-targets -- -D warnings
 
 [doc('Run mdv tests with optional Cargo args and a filter.')]
 [positional-arguments]
@@ -62,7 +61,7 @@ test *args:
 
 [doc('Build the mdv release binary.')]
 build:
-    cargo build --release
+    cargo build --release --locked
 
 [doc('Run mdv with optional application arguments.')]
 [positional-arguments]

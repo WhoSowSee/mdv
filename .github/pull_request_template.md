@@ -20,6 +20,6 @@
 
 <!-- If AI generated or substantially rewrote this contribution, name the tool/model, describe which parts it helped produce, and explain how you verified them. -->
 
-See [CONTRIBUTING.md](https://github.com/WhoSowSee/mdv/blob/main/CONTRIBUTING.md) for validation commands, including the separate `vendor/minus` checks.
+See [CONTRIBUTING.md](https://github.com/WhoSowSee/mdv/blob/main/CONTRIBUTING.md#checking-your-work) for workspace checks and [the testing guide](https://github.com/WhoSowSee/mdv/blob/main/docs/modules/testing.md#commands) for pager feature checks.
 
 AI-assisted contributions must follow the [AI Policy](https://github.com/WhoSowSee/mdv/blob/main/AI_POLICY.md).
