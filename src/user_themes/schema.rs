@@ -71,7 +71,7 @@ impl SyntaxFile {
 }
 
 impl ThemeFile {
-    pub fn resolve(&self, base: &Theme) -> Theme {
+    pub(super) fn resolve(&self, base: &Theme) -> Theme {
         let mut inline_style = base.inline_style.clone();
         inline_style.apply_overrides(&self.inline_style);
         Theme {

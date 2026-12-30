@@ -108,7 +108,7 @@ impl PromptStyle {
     }
 }
 
-pub fn write_prompt_color(output: &mut String, color: PromptColor, background: bool) {
+pub(crate) fn write_prompt_color(output: &mut String, color: PromptColor, background: bool) {
     let offset = if background { 10 } else { 0 };
     match color {
         PromptColor::Rgb { r, g, b } => {

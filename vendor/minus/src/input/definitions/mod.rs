@@ -1,7 +1,7 @@
 #![allow(clippy::uninlined_format_args)]
 
-pub mod keydefs;
-pub mod mousedefs;
+pub(super) mod keydefs;
+pub(super) mod mousedefs;
 
 use crossterm::event::KeyModifiers;
 use std::{collections::HashMap, sync::LazyLock};
@@ -51,7 +51,7 @@ fn parse_tokens(mut text: &str) -> Vec<Token> {
     token_list
 }
 
-pub static MODIFIERS: LazyLock<HashMap<char, KeyModifiers>> = LazyLock::new(|| {
+static MODIFIERS: LazyLock<HashMap<char, KeyModifiers>> = LazyLock::new(|| {
     let mut map = HashMap::new();
     map.insert('m', KeyModifiers::ALT);
     map.insert('c', KeyModifiers::CONTROL);

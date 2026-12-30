@@ -25,7 +25,7 @@ static MOUSE_ACTIONS: LazyLock<HashMap<&str, MouseEventKind>> = LazyLock::new(||
     map
 });
 
-pub fn parse_mouse_event(text: &str) -> MouseEvent {
+pub(in crate::input) fn parse_mouse_event(text: &str) -> MouseEvent {
     let token_list = super::parse_tokens(text);
     gen_mouse_event_from_tokenlist(&token_list, text)
 }

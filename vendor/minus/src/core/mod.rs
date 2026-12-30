@@ -1,36 +1,37 @@
 use std::collections::VecDeque;
 
-pub mod commands;
-pub mod ev_handler;
+pub(crate) mod commands;
+pub(crate) mod ev_handler;
 #[cfg(any(feature = "dynamic_output", feature = "static_output"))]
-pub mod init;
+pub(crate) mod init;
 #[cfg(any(feature = "dynamic_output", feature = "static_output"))]
 mod panic_hook;
-pub mod utils;
+pub(crate) mod utils;
 
 // Tests must reset this process-global state between pager runs.
-pub static RUNMODE: parking_lot::Mutex<RunMode> = parking_lot::Mutex::new(RunMode::Uninitialized);
+pub(crate) static RUNMODE: parking_lot::Mutex<RunMode> =
+    parking_lot::Mutex::new(RunMode::Uninitialized);
 
 use commands::Command;
 
-pub struct CommandQueue(VecDeque<Command>);
+pub(crate) struct CommandQueue(VecDeque<Command>);
 
 impl CommandQueue {
-    pub fn new() -> Self {
+    fn new() -> Self {
         Self(VecDeque::with_capacity(10))
     }
-    pub const fn new_zero() -> Self {
+    pub(crate) const fn new_zero() -> Self {
         Self(VecDeque::new())
     }
-    pub fn is_empty(&self) -> bool {
+    fn is_empty(&self) -> bool {
         self.0.is_empty()
     }
 
-    pub fn push_back(&mut self, value: Command) {
+    fn push_back(&mut self, value: Command) {
         self.0.push_back(value);
     }
 
-    pub fn pop_front(&mut self) -> Option<Command> {
+    pub(crate) fn pop_front(&mut self) -> Option<Command> {
         self.0.pop_front()
     }
 }

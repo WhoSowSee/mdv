@@ -1,3 +1,5 @@
+#![warn(unreachable_pub)]
+
 pub mod block_spacing;
 mod callout;
 mod checkbox;

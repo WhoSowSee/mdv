@@ -7,7 +7,7 @@ use crossterm::{
 use std::{io::Write, num::IntErrorKind, time::Duration};
 
 #[derive(Clone, Copy)]
-pub enum LineInputResult {
+pub(crate) enum LineInputResult {
     Cancelled,
     Confirmed(Option<usize>),
 }
@@ -24,7 +24,7 @@ fn parse_line_number(input: &str) -> Option<usize> {
     }
 }
 
-pub fn fetch_line_number(
+pub(crate) fn fetch_line_number(
     out: &mut impl Write,
     pager: &PagerState,
 ) -> Result<LineInputResult, MinusError> {

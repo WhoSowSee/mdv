@@ -41,7 +41,7 @@ impl Drop for RunModeGuard {
 
 #[allow(clippy::module_name_repetitions)]
 #[allow(clippy::too_many_lines)]
-pub fn init_core(
+pub(crate) fn init_core(
     pager: &Pager,
     rm: RunMode,
     use_alternate_screen: bool,

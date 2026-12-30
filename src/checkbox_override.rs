@@ -4,13 +4,13 @@ use crate::theme::{Color, parse_color_value};
 use anyhow::Result;
 
 #[derive(Debug, Clone)]
-pub struct CheckboxOverride {
+pub(crate) struct CheckboxOverride {
     pub icon: Option<String>,
     pub color: Option<Color>,
 }
 
 impl CheckboxOverride {
-    pub fn parse_entry(entry: &str) -> Result<Option<(char, Self)>> {
+    pub(crate) fn parse_entry(entry: &str) -> Result<Option<(char, Self)>> {
         let entry = entry.trim_end();
         if entry.is_empty() {
             return Ok(None);

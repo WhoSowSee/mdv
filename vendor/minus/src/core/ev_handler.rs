@@ -2,8 +2,8 @@ mod dispatch;
 mod io;
 #[cfg(feature = "search")]
 mod search_actions;
-pub use dispatch::handle_event;
-pub use io::handle_io_command;
+pub(crate) use dispatch::handle_event;
+pub(super) use io::handle_io_command;
 #[cfg(feature = "search")]
 use search_actions::{
     apply_line_navigation_result, apply_search_result, deactivate_search, dismiss_timed_message,

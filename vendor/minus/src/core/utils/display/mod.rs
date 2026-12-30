@@ -17,7 +17,7 @@ pub enum AppendStyle {
     FullRedraw,
 }
 
-pub fn draw_for_change(
+pub(in crate::minus_core) fn draw_for_change(
     out: &mut impl Write,
     ps: &mut PagerState,
     new_upper_mark: &mut usize,
@@ -107,7 +107,7 @@ pub fn draw_for_change(
     Ok(())
 }
 
-pub fn write_prompt_view(out: &mut impl Write, ps: &PagerState) -> Result<(), MinusError> {
+pub(crate) fn write_prompt_view(out: &mut impl Write, ps: &PagerState) -> Result<(), MinusError> {
     let prompt_row: u16 = ps
         .prompt_row()
         .try_into()
@@ -119,7 +119,7 @@ pub fn write_prompt_view(out: &mut impl Write, ps: &PagerState) -> Result<(), Mi
     Ok(())
 }
 
-pub fn start_prompt_row(
+pub(crate) fn start_prompt_row(
     out: &mut impl Write,
     prompt_row: u16,
     output_styling: bool,
@@ -131,14 +131,17 @@ pub fn start_prompt_row(
     Ok(())
 }
 
-pub fn write_prompt_panel(out: &mut impl Write, panel: &[String]) -> Result<(), MinusError> {
+pub(crate) fn write_prompt_panel(out: &mut impl Write, panel: &[String]) -> Result<(), MinusError> {
     for line in panel {
         write!(out, "\r\n\r{line}")?;
     }
     Ok(())
 }
 
-pub fn draw_full(out: &mut impl Write, ps: &mut PagerState) -> Result<(), MinusError> {
+pub(in crate::minus_core) fn draw_full(
+    out: &mut impl Write,
+    ps: &mut PagerState,
+) -> Result<(), MinusError> {
     let mut frame = Vec::new();
     encode_full(&mut frame, ps)?;
     out.sync_update(|out| out.write_all(&frame))??;
@@ -146,7 +149,7 @@ pub fn draw_full(out: &mut impl Write, ps: &mut PagerState) -> Result<(), MinusE
 }
 
 #[cfg(feature = "search")]
-pub fn draw_toc_update(out: &mut impl Write, ps: &mut PagerState) -> Result<(), MinusError> {
+pub(crate) fn draw_toc_update(out: &mut impl Write, ps: &mut PagerState) -> Result<(), MinusError> {
     ps.format_prompt()?;
     let mut frame = Vec::new();
     ps.draw_toc(&mut frame)?;
@@ -174,7 +177,7 @@ fn encode_full(out: &mut impl Write, ps: &mut PagerState) -> Result<(), MinusErr
     out.flush().map_err(MinusError::Draw)
 }
 
-pub fn draw_selection_rows(
+pub(in crate::minus_core) fn draw_selection_rows(
     out: &mut impl Write,
     ps: &PagerState,
     start: usize,
@@ -206,7 +209,7 @@ pub fn draw_selection_rows(
     Ok(())
 }
 
-pub fn draw_append_text<L: Display + AsRef<str>>(
+pub(in crate::minus_core) fn draw_append_text<L: Display + AsRef<str>>(
     out: &mut impl Write,
     rows: usize,
     prev_unterminated: usize,
@@ -240,7 +243,7 @@ pub fn draw_append_text<L: Display + AsRef<str>>(
     Ok(())
 }
 
-pub fn write_from_pagerstate(out: &mut impl Write, ps: &mut PagerState) -> Result<(), MinusError> {
+fn write_from_pagerstate(out: &mut impl Write, ps: &mut PagerState) -> Result<(), MinusError> {
     let line_count = ps.screen.formatted_lines_count();
 
     let writable_rows = ps.content_rows();
@@ -252,7 +255,7 @@ pub fn write_from_pagerstate(out: &mut impl Write, ps: &mut PagerState) -> Resul
 }
 
 #[cfg(feature = "search")]
-pub fn write_search_rows<L: Display + AsRef<str>>(
+pub(crate) fn write_search_rows<L: Display + AsRef<str>>(
     out: &mut impl Write,
     lines: &[L],
     cols: usize,
@@ -285,7 +288,7 @@ fn write_lines_in_horizontal_scroll<L: AsRef<str>>(
     Ok(())
 }
 
-pub fn write_raw_lines<L: Display>(
+pub(in crate::minus_core) fn write_raw_lines<L: Display>(
     out: &mut impl Write,
     lines: &[L],
     initial: Option<&str>,

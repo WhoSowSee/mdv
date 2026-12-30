@@ -11,7 +11,7 @@ use std::io;
 
 // Keep setup and cleanup adjacent; cleanup must reverse this sequence.
 #[cfg(not(test))]
-pub fn setup(
+pub(in crate::minus_core) fn setup(
     out: &mut io::Stdout,
     use_alternate_screen: bool,
 ) -> std::result::Result<(), SetupError> {
@@ -32,7 +32,7 @@ pub fn setup(
     Ok(())
 }
 
-pub fn cleanup(
+pub(in crate::minus_core) fn cleanup(
     out: &mut impl io::Write,
     cleanup_screen: bool,
     use_alternate_screen: bool,
@@ -52,7 +52,7 @@ pub fn cleanup(
     Ok(())
 }
 
-pub fn move_cursor(
+pub(crate) fn move_cursor(
     out: &mut impl io::Write,
     x: u16,
     y: u16,
@@ -65,7 +65,7 @@ pub fn move_cursor(
     Ok(())
 }
 
-pub fn clear_entire_screen(out: &mut impl io::Write, flush: bool) -> crate::Result {
+pub(super) fn clear_entire_screen(out: &mut impl io::Write, flush: bool) -> crate::Result {
     queue!(out, Clear(terminal::ClearType::All))?;
     if flush {
         out.flush()?;

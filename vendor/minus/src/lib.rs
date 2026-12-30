@@ -6,8 +6,13 @@
     allow(dead_code)
 )]
 #![deny(clippy::all)]
+#![warn(unreachable_pub)]
 #![warn(clippy::pedantic)]
 #![warn(clippy::nursery)]
+#![expect(
+    clippy::redundant_pub_crate,
+    reason = "unreachable_pub requires explicit crate visibility in private modules"
+)]
 #![cfg_attr(doctest, doc = include_str!("../README.md"))]
 
 //! Terminal paging for static and streaming output.

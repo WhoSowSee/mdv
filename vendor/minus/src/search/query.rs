@@ -3,7 +3,7 @@ use regex_syntax::ast::{self, Ast, ClassSetItem, Visitor, parse::Parser};
 use std::convert::Infallible;
 
 /// Ignores case for patterns with at least one literal and no uppercase literals.
-pub fn compile_query(query: &str) -> Option<Regex> {
+pub(crate) fn compile_query(query: &str) -> Option<Regex> {
     let ast = Parser::new().parse(query).ok()?;
     let Ok(ignore_case) = ast::visit(&ast, LiteralCase::default());
 

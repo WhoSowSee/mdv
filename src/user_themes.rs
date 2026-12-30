@@ -27,7 +27,7 @@ use groups::*;
 use inline::{HighlightFile, InlineFile};
 use pager::PagerFile;
 
-pub use loading::load_user_themes;
+pub(crate) use loading::load_user_themes;
 pub(crate) use schema::{ThemeFile, parse_embedded_theme};
 
 #[cfg(test)]

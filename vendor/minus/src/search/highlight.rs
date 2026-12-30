@@ -106,7 +106,7 @@ fn highlight_matches<'a>(
     Cow::Owned(output)
 }
 
-pub fn highlight_search_matches<'a>(
+pub(crate) fn highlight_search_matches<'a>(
     line: Cow<'a, str>,
     query: &Regex,
     current_range: Option<SearchRange>,
@@ -125,7 +125,7 @@ pub fn highlight_search_matches<'a>(
     )
 }
 
-pub fn highlight_line_navigation_target(
+pub(crate) fn highlight_line_navigation_target(
     line: Cow<'_, str>,
     content_start_chars: usize,
     depth: crate::ColorDepth,

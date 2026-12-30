@@ -43,7 +43,7 @@ pub(super) struct Metadata {
 }
 
 impl Metadata {
-    pub fn new(kind: &str) -> Self {
+    pub(super) fn new(kind: &str) -> Self {
         Self {
             kind: kind.to_ascii_lowercase(),
             title: None,
@@ -52,7 +52,7 @@ impl Metadata {
         }
     }
 
-    pub fn option(&mut self, key: &str, value: &str) {
+    pub(super) fn option(&mut self, key: &str, value: &str) {
         let value = value.trim();
         match key {
             "title" => self.title = Some(value.to_string()),
@@ -88,7 +88,7 @@ impl Metadata {
         }
     }
 
-    pub fn consume_options(&mut self, dialect: Dialect, body: &mut Vec<Line>) {
+    pub(super) fn consume_options(&mut self, dialect: Dialect, body: &mut Vec<Line>) {
         if matches!(dialect, Dialect::Myst | Dialect::Pymdown) {
             let end = if dialect == Dialect::Pymdown {
                 0
