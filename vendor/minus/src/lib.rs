@@ -6,7 +6,7 @@
     allow(dead_code)
 )]
 #![deny(clippy::all)]
-#![warn(unreachable_pub)]
+#![warn(unnameable_types, unreachable_pub)]
 #![warn(clippy::pedantic)]
 #![warn(clippy::nursery)]
 #![expect(

@@ -2,7 +2,7 @@
 
 use crate::{
     ExitStrategy, LineNumbers, PromptContext, PromptError, PromptLine, PromptRenderer,
-    error::MinusError,
+    error::{CommunicationError, MinusError},
     hooks::{Hook, HookCallback},
     input,
     minus_core::commands::Command,
@@ -45,9 +45,14 @@ impl Pager {
         }
     }
 
+    fn send(&self, command: Command) -> crate::Result {
+        self.tx.send(command).map_err(CommunicationError)?;
+        Ok(())
+    }
+
     /// Replaces all pager content.
     pub fn set_text(&self, s: impl Into<String>) -> Result<(), MinusError> {
-        Ok(self.tx.send(Command::SetData(s.into()))?)
+        self.send(Command::SetData(s.into()))
     }
 
     /// Replaces text and its source map atomically, preserving the source position
@@ -58,51 +63,51 @@ impl Pager {
         text: String,
         navigation: Option<LineNavigation>,
     ) -> Result<(), MinusError> {
-        Ok(self.tx.send(Command::SetMappedData(text, navigation))?)
+        self.send(Command::SetMappedData(text, navigation))
     }
 
     /// Installs a renderer for document width changes and mapped-text updates.
     #[cfg(feature = "search")]
     pub fn set_layout_renderer(&self, renderer: crate::LayoutRenderer) -> Result<(), MinusError> {
-        Ok(self.tx.send(Command::SetLayoutRenderer(renderer))?)
+        self.send(Command::SetLayoutRenderer(renderer))
     }
 
     /// Refreshes content using the installed layout renderer and current width.
     #[cfg(feature = "search")]
     pub fn refresh_layout(&self) -> Result<(), MinusError> {
-        Ok(self.tx.send(Command::RefreshLayout)?)
+        self.send(Command::RefreshLayout)
     }
 
     /// Appends content without requiring a mutable handle.
     pub fn push_str(&self, s: impl Into<String>) -> Result<(), MinusError> {
-        Ok(self.tx.send(Command::AppendData(s.into()))?)
+        self.send(Command::AppendData(s.into()))
     }
 
     /// Sets line-number visibility and toggle behavior.
     pub fn set_line_numbers(&self, l: LineNumbers) -> Result<(), MinusError> {
-        Ok(self.tx.send(Command::SetLineNumbers(l))?)
+        self.send(Command::SetLineNumbers(l))
     }
 
     /// Enables or disables decorative ANSI styling in prompts and highlights.
     pub fn set_output_styling(&self, enabled: bool) -> Result<(), MinusError> {
-        Ok(self.tx.send(Command::SetOutputStyling(enabled))?)
+        self.send(Command::SetOutputStyling(enabled))
     }
 
     /// Limits content, prompts, and generated highlights to the selected color depth.
     pub fn set_color_depth(&self, depth: crate::ColorDepth) -> Result<(), MinusError> {
-        Ok(self.tx.send(Command::SetColorDepth(depth))?)
+        self.send(Command::SetColorDepth(depth))
     }
 
     /// Overrides selection and search colors while retaining unspecified defaults.
     pub fn set_highlight_styles(&self, styles: crate::HighlightStyles) -> Result<(), MinusError> {
-        Ok(self.tx.send(Command::SetHighlightStyles(styles))?)
+        self.send(Command::SetHighlightStyles(styles))
     }
 
     /// Sets the single-line text displayed in the prompt.
     pub fn set_prompt(&self, text: impl Into<String>) -> Result<(), MinusError> {
         let text: String = text.into();
         validate_single_line(&text)?;
-        Ok(self.tx.send(Command::SetPrompt(text))?)
+        self.send(Command::SetPrompt(text))
     }
 
     /// Installs the renderer used to build the prompt line.
@@ -114,22 +119,22 @@ impl Pager {
             + 'static,
     {
         let renderer: PromptRenderer = Arc::new(renderer);
-        Ok(self.tx.send(Command::SetPromptRenderer(Some(renderer)))?)
+        self.send(Command::SetPromptRenderer(Some(renderer)))
     }
 
     /// Restores the default prompt renderer.
     pub fn clear_prompt_renderer(&self) -> Result<(), MinusError> {
-        Ok(self.tx.send(Command::SetPromptRenderer(None))?)
+        self.send(Command::SetPromptRenderer(None))
     }
 
     /// Panel rows reduce the document viewport and preserve bottom anchoring.
     pub fn set_prompt_panel(&self, lines: Vec<PromptLine>) -> Result<(), MinusError> {
-        Ok(self.tx.send(Command::SetPromptPanel(lines))?)
+        self.send(Command::SetPromptPanel(lines))
     }
 
     /// Removes all rows below the prompt.
     pub fn clear_prompt_panel(&self) -> Result<(), MinusError> {
-        Ok(self.tx.send(Command::SetPromptPanel(Vec::new()))?)
+        self.send(Command::SetPromptPanel(Vec::new()))
     }
 
     /// Sets the single-line prefix used by both search directions.
@@ -151,14 +156,14 @@ impl Pager {
         let prompts = (forward.into(), reverse.into());
         validate_single_line(&prompts.0)?;
         validate_single_line(&prompts.1)?;
-        Ok(self.tx.send(Command::SetSearchPrompts(Some(prompts)))?)
+        self.send(Command::SetSearchPrompts(Some(prompts)))
     }
 
     #[cfg(feature = "search")]
     #[cfg_attr(docsrs, doc(cfg(feature = "search")))]
     /// Restores the default search prefixes.
     pub fn clear_search_prompt(&self) -> Result<(), MinusError> {
-        Ok(self.tx.send(Command::SetSearchPrompts(None))?)
+        self.send(Command::SetSearchPrompts(None))
     }
 
     /// Configures source-numbered content used by `:` line-navigation mode.
@@ -168,14 +173,14 @@ impl Pager {
         &self,
         navigation: Option<LineNavigation>,
     ) -> Result<(), MinusError> {
-        Ok(self.tx.send(Command::SetLineNavigation(navigation))?)
+        self.send(Command::SetLineNavigation(navigation))
     }
 
     /// Displays a single-line message until the next input event.
     pub fn send_message(&self, text: impl Into<String>) -> Result<(), MinusError> {
         let text: String = text.into();
         validate_single_line(&text)?;
-        Ok(self.tx.send(Command::SendMessage(text))?)
+        self.send(Command::SendMessage(text))
     }
 
     /// Displays a single-line message for `duration` without clearing a newer message.
@@ -190,7 +195,7 @@ impl Pager {
             .message_sequence
             .fetch_add(1, Ordering::Relaxed)
             .wrapping_add(1);
-        self.tx.send(Command::SetTimedMessage { text, id })?;
+        self.send(Command::SetTimedMessage { text, id })?;
 
         let tx = self.tx.clone();
         thread::spawn(move || {
@@ -206,19 +211,19 @@ impl Pager {
         note = "Add a callback for [`PostPagerExit`](crate::hooks::Hook::PostPagerExit) hook. See [`hooks`](crate::hooks) for more info."
     )]
     pub fn set_exit_strategy(&self, es: ExitStrategy) -> Result<(), MinusError> {
-        Ok(self.tx.send(Command::SetExitStrategy(es))?)
+        self.send(Command::SetExitStrategy(es))
     }
 
     /// Forces static paging even when all content fits in the terminal.
     #[cfg(feature = "static_output")]
     #[cfg_attr(docsrs, doc(cfg(feature = "static_output")))]
     pub fn set_run_no_overflow(&self, val: bool) -> Result<(), MinusError> {
-        Ok(self.tx.send(Command::SetRunNoOverflow(val))?)
+        self.send(Command::SetRunNoOverflow(val))
     }
 
     /// Enables horizontal scrolling and disables line wrapping.
     pub fn horizontal_scroll(&self, value: bool) -> Result<(), MinusError> {
-        Ok(self.tx.send(Command::LineWrapping(!value))?)
+        self.send(Command::LineWrapping(!value))
     }
 
     /// Replaces the input classifier used for keyboard and mouse events.
@@ -226,7 +231,7 @@ impl Pager {
         &self,
         handler: Box<dyn input::InputClassifier + Send + Sync>,
     ) -> Result<(), MinusError> {
-        Ok(self.tx.send(Command::SetInputClassifier(handler))?)
+        self.send(Command::SetInputClassifier(handler))
     }
 
     /// Adds an exit callback, invoked in registration order.
@@ -238,7 +243,7 @@ impl Pager {
         &self,
         cb: Box<dyn FnMut() + Send + Sync + 'static>,
     ) -> Result<(), MinusError> {
-        Ok(self.tx.send(Command::AddExitCallback(cb))?)
+        self.send(Command::AddExitCallback(cb))
     }
 
     /// Adds a callback for `hook`; an `id` of zero requests automatic assignment.
@@ -246,12 +251,12 @@ impl Pager {
     /// # Panics
     /// Panics when the same nonzero `id` is registered twice for one hook.
     pub fn add_hook(&self, hook: Hook, id: u64, cb: HookCallback) -> Result<(), MinusError> {
-        Ok(self.tx.send(Command::AddHook(hook, id, cb))?)
+        self.send(Command::AddHook(hook, id, cb))
     }
 
     /// Removes the callback identified by `id` from `hook`.
     pub fn remove_hook(&self, hook: Hook, id: u64) -> Result<(), MinusError> {
-        Ok(self.tx.send(Command::RemoveHook(hook, id))?)
+        self.send(Command::RemoveHook(hook, id))
     }
 
     /// Replaces the predicate that enables incremental search.
@@ -261,20 +266,17 @@ impl Pager {
         &self,
         cb: Box<dyn Fn(&SearchOpts) -> bool + Send + Sync + 'static>,
     ) -> crate::Result {
-        self.tx.send(Command::IncrementalSearchCondition(cb))?;
-        Ok(())
+        self.send(Command::IncrementalSearchCondition(cb))
     }
 
     /// Shows or hides the prompt row without disabling search input.
     pub fn show_prompt(&self, show: bool) -> crate::Result {
-        self.tx.send(Command::ShowPrompt(show))?;
-        Ok(())
+        self.send(Command::ShowPrompt(show))
     }
 
     /// Keeps the viewport anchored to the end of incoming output.
     pub fn follow_output(&self, follow_output: bool) -> crate::Result {
-        self.tx.send(Command::FollowOutput(follow_output))?;
-        Ok(())
+        self.send(Command::FollowOutput(follow_output))
     }
 }
 

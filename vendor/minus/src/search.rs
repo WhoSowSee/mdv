@@ -126,8 +126,7 @@ pub struct IncrementalSearchOpts<'a> {
     pub initial_upper_mark: usize,
     /// Screen being searched.
     pub screen: &'a Screen,
-    /// Cached map from logical lines to formatted rows.
-    pub lines_to_row_map: &'a LinesRowMap,
+    lines_to_row_map: &'a LinesRowMap,
     /// Horizontal offset before search opened.
     pub initial_left_mark: usize,
     // Count rows before the first match in search order, including wraparound.
@@ -138,6 +137,15 @@ pub struct IncrementalSearchOpts<'a> {
     output_styling: bool,
     color_depth: crate::ColorDepth,
     highlight_styles: crate::HighlightStyles,
+}
+
+impl IncrementalSearchOpts<'_> {
+    /// Returns the first display row of a logical line, or `None` if it is out of range.
+    /// Both line and row indices start at zero.
+    #[must_use]
+    pub fn first_row_for_line(&self, line: usize) -> Option<usize> {
+        self.lines_to_row_map.get(line).copied()
+    }
 }
 
 impl<'a> From<&'a PagerState> for IncrementalSearchOpts<'a> {

@@ -4,6 +4,18 @@ use super::{IncrementalSearchOpts, SearchMode, incremental_preview};
 use crate::PagerState;
 
 #[test]
+fn logical_lines_start_after_all_wrapped_rows() {
+    let mut state = PagerState::new().unwrap();
+    state.cols = 4;
+    state.append_str("abcd ef\nnext").unwrap();
+    let options = IncrementalSearchOpts::from(&state);
+
+    assert_eq!(options.first_row_for_line(0), Some(0));
+    assert_eq!(options.first_row_for_line(1), Some(2));
+    assert_eq!(options.first_row_for_line(2), None);
+}
+
+#[test]
 fn preview_limit_counts_wrapped_rows() {
     let mut state = PagerState::new().unwrap();
     state.cols = 8;

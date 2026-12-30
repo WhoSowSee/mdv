@@ -1,16 +1,25 @@
 # mdv-minus
 
-`mdv-minus` 6.2.0 is the mdv-maintained fork of `minus` 5.7.2 from the upstream `v5.7.2` tag. It remains available under the original MIT/Apache-2.0 license, and its library target intentionally keeps the `minus` name. The fork's version is independent of the upstream version.
+`mdv-minus` 7.0.0 is the mdv-maintained fork of `minus` 5.7.2 from the upstream `v5.7.2` tag. It remains available under the original MIT/Apache-2.0 license, and its library target intentionally keeps the `minus` name. The fork's version is independent of the upstream version.
 
 The fork requires Rust 1.95 or newer.
 
 Depend on the fork under that library name:
 
 ```toml
-minus = { package = "mdv-minus", version = "6.2.0" }
+minus = { package = "mdv-minus", version = "7.0.0" }
 ```
 
-## Changes in 6.2.0
+## Migrating from 6.x to 7.0.0
+
+- `MinusError::Communication` now carries `minus::error::CommunicationError`.
+  Matching `MinusError::Communication(_)` still works. The error retains the
+  send failure message. The unsent command is no longer accessible.
+- In incremental search callbacks, replace `opts.lines_to_row_map.get(line).copied()`
+  with `opts.first_row_for_line(line)` on `IncrementalSearchOpts`. Both indices
+  start at zero. An out-of-range line returns `None`.
+
+## Search changes in 7.0.0
 
 - Added `Pager::set_search_prompts` for separate forward and reverse prefixes and `PromptContext::search_mode` for the confirmed direction.
 - Reverse search selects the last match at or above the top row and wraps at the start of the document. Cancelling a nonempty draft or submitting an invalid regex preserves the previous search.

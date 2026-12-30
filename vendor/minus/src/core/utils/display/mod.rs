@@ -11,7 +11,7 @@ use super::term;
 use crate::{PagerState, error::MinusError};
 
 #[derive(Debug, PartialEq, Eq)]
-pub enum AppendStyle {
+pub(crate) enum AppendStyle {
     PartialUpdate((usize, usize)),
 
     FullRedraw,
