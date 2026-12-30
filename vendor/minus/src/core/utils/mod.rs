@@ -5,40 +5,29 @@ pub(crate) const fn digits(num: usize) -> usize {
     (if num == 0 { 0 } else { num.ilog10() as usize }) + 1
 }
 
-#[cfg_attr(
-    not(feature = "search"),
-    expect(
-        unreachable_pub,
-        reason = "Only IncrementalSearchOpts exposes this type"
-    )
-)]
 #[derive(Debug)]
-pub struct LinesRowMap(Vec<usize>);
+pub(crate) struct LinesRowMap(Vec<usize>);
 
-#[cfg_attr(
-    not(feature = "search"),
-    expect(unreachable_pub, reason = "Search callbacks can use these methods")
-)]
 impl LinesRowMap {
-    pub const fn new() -> Self {
+    pub(crate) const fn new() -> Self {
         Self(Vec::new())
     }
 
-    pub fn append(&mut self, idx: &mut Self, clean_append: bool) {
+    pub(crate) fn append(&mut self, idx: &mut Self, clean_append: bool) {
         if !clean_append {
             self.0.pop();
         }
         self.0.append(&mut idx.0);
     }
 
-    pub fn insert(&mut self, ln: usize, clean_append: bool) {
+    pub(crate) fn insert(&mut self, ln: usize, clean_append: bool) {
         if !clean_append {
             self.0.pop();
         }
         self.0.push(ln);
     }
 
-    pub fn get(&self, ln: usize) -> Option<&usize> {
+    pub(crate) fn get(&self, ln: usize) -> Option<&usize> {
         self.0.get(ln)
     }
 

@@ -12,6 +12,11 @@ pub struct TermError(
     #[from] io::Error,
 );
 
+/// The pager's command receiver disconnected before a command could be sent.
+#[derive(Debug, thiserror::Error)]
+#[error(transparent)]
+pub struct CommunicationError(pub(crate) crossbeam_channel::SendError<Command>);
+
 /// There was an error while compiling the regex
 #[derive(Debug, thiserror::Error)]
 #[error(transparent)]
@@ -86,7 +91,7 @@ pub enum MinusError {
     FmtWriteError(#[from] std::fmt::Error),
 
     #[error("Failed to send data to the receiver")]
-    Communication(#[from] crossbeam_channel::SendError<Command>),
+    Communication(#[from] CommunicationError),
 
     #[error("Failed to convert between some primitives")]
     Conversion,
@@ -116,6 +121,20 @@ impl From<regex::Error> for MinusError {
 mod tests {
     use super::*;
     use std::error::Error;
+
+    #[test]
+    fn disconnected_channel_preserves_the_send_error_message() {
+        let mut pager = crate::Pager::new();
+        pager.rx = crossbeam_channel::never();
+        let error = pager.set_text("text").unwrap_err();
+
+        assert!(matches!(error, MinusError::Communication(_)));
+        assert_eq!(error.to_string(), "Failed to send data to the receiver");
+        assert_eq!(
+            error.source().unwrap().to_string(),
+            "sending on a disconnected channel"
+        );
+    }
 
     #[test]
     fn terminal_error_chains_preserve_the_system_cause() {

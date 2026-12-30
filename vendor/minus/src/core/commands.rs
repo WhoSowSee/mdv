@@ -11,7 +11,7 @@ use crate::{
 use crate::{LineNavigation, search::SearchOpts};
 
 #[derive(Debug, PartialEq, Eq)]
-pub enum IoCommand {
+pub(crate) enum IoCommand {
     RedrawPrompt,
     RedrawDisplay,
     #[cfg(feature = "search")]
@@ -25,9 +25,7 @@ pub enum IoCommand {
     FetchLineNumber,
 }
 
-#[non_exhaustive]
-#[allow(private_interfaces)]
-pub enum Command {
+pub(crate) enum Command {
     #[cfg(feature = "search")]
     SetLayoutRenderer(crate::LayoutRenderer),
     #[cfg(feature = "search")]
