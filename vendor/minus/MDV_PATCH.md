@@ -4,11 +4,14 @@
 
 The fork requires Rust 1.95 or newer.
 
-Depend on the fork under that library name:
+For streaming output with search, use the same features as mdv.
 
 ```toml
-minus = { package = "mdv-minus", version = "7.0.0" }
+minus = { package = "mdv-minus", version = "7.0.0", features = ["dynamic_output", "search"] }
 ```
+
+For preloaded output with `page_all`, enable `static_output`. Both output
+features can be enabled together. Search is optional.
 
 ## Migrating from 6.x to 7.0.0
 
@@ -19,10 +22,15 @@ minus = { package = "mdv-minus", version = "7.0.0" }
   with `opts.first_row_for_line(line)` on `IncrementalSearchOpts`. Both indices
   start at zero. An out-of-range line returns `None`.
 
-## Search changes in 7.0.0
+## Changes in 7.0.0
 
 - Added `Pager::set_search_prompts` for separate forward and reverse prefixes and `PromptContext::search_mode` for the confirmed direction.
 - Reverse search selects the last match at or above the top row and wraps at the start of the document. Cancelling a nonempty draft or submitting an invalid regex preserves the previous search.
+- The default incremental search now also previews documents over 5,000 lines
+  when they fit within both 20,000 formatted rows and 1 MiB of text.
+  These limits apply only to previews.
+- Explicitly selecting `ExitStrategy::ProcessQuit` now exits with status 0
+  on normal termination, matching the default exit strategy.
 
 ## Changes in 6.1.0
 
