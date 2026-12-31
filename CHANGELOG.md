@@ -1,5 +1,52 @@
 # Changelog
 
+## [7.0.0] - 2026-12-31
+
+### Breaking Changes
+
+- Changed: `--init-config` creates missing configuration and key bindings files. If only `config.yaml` exists, it now creates `keybindings.yaml` and exits successfully. Existing `.yaml` and `.yml` files are preserved. The command reports an error when both files already exist ([9b50d61](https://github.com/WhoSowSee/mdv/commit/9b50d61d093618b29bafbf4258a7b5ff4b230a94))
+- Changed: mdv now reads `keybindings.yaml` or `keybindings.yml` from the configuration directory even for non-interactive output. Invalid bindings stop startup unless `--no-config` is set ([9b50d61](https://github.com/WhoSowSee/mdv/commit/9b50d61d093618b29bafbf4258a7b5ff4b230a94))
+
+### Features
+
+- Added: reverse search with `Ctrl+R` or `Alt+/` in the built-in pager. The arrow beside the match counter shows the direction of `n` ([6c3ef94](https://github.com/WhoSowSee/mdv/commit/6c3ef9412928128482278c15751e1b1c9659d728))
+- Added: configurable keyboard shortcuts for the document browser and built-in pager in `keybindings.yaml`. Help panels reflect the active bindings ([9b50d61](https://github.com/WhoSowSee/mdv/commit/9b50d61d093618b29bafbf4258a7b5ff4b230a94))
+- Added: separate browser and pager status bar palettes for all nine built-in themes. Customize browser colors in theme files, presets, `custom_theme` or `--custom-theme` ([181eb90](https://github.com/WhoSowSee/mdv/commit/181eb90a67530976709c6cce18b4dfd55c23c9c7))
+
+### Changes
+
+- Changed: pager searches ignore case when the pattern contains literals and none are uppercase. Use `(?-i)` to force case-sensitive matching or `(?i)` to ignore case ([c35b420](https://github.com/WhoSowSee/mdv/commit/c35b4203d057125a02d43cee6b52074fb5e54a00))
+- Changed: entering a source line number beyond the document now jumps to the last available source line. Zero and empty input remain invalid ([e7627b3](https://github.com/WhoSowSee/mdv/commit/e7627b33aaffbbf12446bfb2eca08a2ad145c771))
+- Improved: incremental search skips previously excluded rows when extending a simple query. Documents over 5,000 lines also qualify for previews if they fit within 1 MiB and 20,000 display rows ([e904cd2](https://github.com/WhoSowSee/mdv/commit/e904cd2aa965d5e96e5bf6b1dcbffb44d58e6b3e))
+
+### Bug Fixes
+
+- Fixed: moving backward from the first search match now wraps to the last occurrence, including matches on the same row ([b9c7240](https://github.com/WhoSowSee/mdv/commit/b9c7240cd5aa9aacc54decc3bda2880987e79fa5))
+- Fixed: numeric prefixes such as `10j` apply once to the next pager command, even during fast input or when the terminal reports key releases ([4d331f8](https://github.com/WhoSowSee/mdv/commit/4d331f8082e2d2d1c4981c27f6c43b866a99de3d))
+- Fixed: visible prompt panels disappearing while editing or restoring a search query ([d6bc464](https://github.com/WhoSowSee/mdv/commit/d6bc464341d2386c9f90a31e11e9eef835334faf))
+- Fixed: nonzero exit status on normal termination with an explicit `ExitStrategy::ProcessQuit` in mdv-minus ([4f496a9](https://github.com/WhoSowSee/mdv/commit/4f496a9a49dd3a4f4a6418891701d418589a9c13))
+- Fixed: search previews and confirmed searches no longer scroll the document when the selected match is already visible ([a3c6d3e](https://github.com/WhoSowSee/mdv/commit/a3c6d3e8c660888a80ef1d7f39d6aaa007dd6e8a))
+
+### Documentation
+
+- Added: search result highlighting in the English and Russian documentation ([de53025](https://github.com/WhoSowSee/mdv/commit/de53025f6158205327cf5dc5b653b662d3ace3fb)) ([1abf4e6](https://github.com/WhoSowSee/mdv/commit/1abf4e6e87a353230b034450219b4626ac56dc07))
+- Updated: CLI reference with grouped options and documented defaults ([ad0b025](https://github.com/WhoSowSee/mdv/commit/ad0b02549ba06bf4c8e7597e10615194761ffee7))
+- Improved: website text selection, focus indicators, installation tabs and header icons ([6eef546](https://github.com/WhoSowSee/mdv/commit/6eef5463626a2eb0c4ad5cf7a3ec30c9c1461eb4)) ([6ac3df0](https://github.com/WhoSowSee/mdv/commit/6ac3df06fcc8978b7520c8fce30005002d954087)) ([a74d72e](https://github.com/WhoSowSee/mdv/commit/a74d72e7c8cc09085dc16944622c71dac54cb252))
+- Fixed: code block resizing and theme palette borders on the website ([3b719fe](https://github.com/WhoSowSee/mdv/commit/3b719fe9d9ede1cedbcb6ca86106a90c6da56234))
+- Updated: star history charts for both languages ([301ac40](https://github.com/WhoSowSee/mdv/commit/301ac4066e15b475898a56a8a8f9f52308443b58))
+
+### Maintenance
+
+- Moved: mdv and mdv-minus into one Cargo workspace with a shared lockfile and build directory ([fbfd991](https://github.com/WhoSowSee/mdv/commit/fbfd991ffdb1da6d62fe77f33df038168ba52a11))
+- Updated: dependencies for both packages and replaced yanked versions in the lockfile ([26f86fd](https://github.com/WhoSowSee/mdv/commit/26f86fd71f65e15ff5caf5855bab2e6547417fca))
+- Replaced: `serde_yaml` with `yaml_serde` for configuration, themes, presets, key bindings and Markdown metadata ([6b0efea](https://github.com/WhoSowSee/mdv/commit/6b0efea02909d25a9552761e06ff7fa5c417305a))
+- Updated: mdv-minus to v7.0.0. Library users can find migration instructions in [MDV_PATCH.md](https://github.com/WhoSowSee/mdv/blob/78bf40b489c1be23cfbe0fffa923e38227941b0f/vendor/minus/MDV_PATCH.md) ([eb02f6a](https://github.com/WhoSowSee/mdv/commit/eb02f6a40b31328681154157f0d42f8bad845d4b)) ([78bf40b](https://github.com/WhoSowSee/mdv/commit/78bf40b489c1be23cfbe0fffa923e38227941b0f))
+
+### Internal
+
+- Removed: redundant clones in pager input parsing ([92f5611](https://github.com/WhoSowSee/mdv/commit/92f56111954b9386606fe2044e19dadc2effedc0))
+- Restricted: visibility of internal items in both crates and enabled `unreachable_pub` warnings ([0848d5b](https://github.com/WhoSowSee/mdv/commit/0848d5becb69dc4e5f9e2c8f3aa5c3e4221b4f5d))
+
 ## [6.1.1] - 2026-11-05
 
 ### Features

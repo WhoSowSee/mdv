@@ -1,7 +1,7 @@
 {
   "schema": 1,
-  "version": "6.1.1",
-  "build": "mdv\n    Version: 6.1.1 (b1646e1 2026-12-30)\n    Debug  : false\n    Triple : x86_64-pc-windows-msvc (windows-x86_64)\n    Rustc  : 1.99.0 (b940084d7 2026-09-28)",
+  "version": "7.0.0",
+  "build": "mdv\n    Version: 7.0.0 (5cad6cf 2026-12-31)\n    Debug  : false\n    Triple : x86_64-pc-windows-msvc (windows-x86_64)\n    Rustc  : 1.99.0 (b940084d7 2026-09-28)",
   "previews": {
     "document-browser": {
       "title": {
